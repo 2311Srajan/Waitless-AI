@@ -1,5 +1,5 @@
-var CACHE = 'waitless-v5';
-var ASSETS = ['./', './index.html', './css/app.css?v=5', './js/engine.js?v=5', './js/data.js?v=5', './js/config.js?v=5', './js/assistant.js?v=5', './js/app.js?v=5', './js/loadworker.js?v=5', './manifest.webmanifest', './icon.svg'];
+var CACHE = 'waitless-v6';
+var ASSETS = ['./', './index.html', './css/app.css?v=6', './js/engine.js?v=6', './js/data.js?v=6', './js/config.js?v=6', './js/assistant.js?v=6', './js/app.js?v=6', './js/loadworker.js?v=6', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
