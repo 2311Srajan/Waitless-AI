@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
-const API = 'http://localhost:8080/api/v1';
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
 
 function App() {
   const [locations, setLocations] = useState([]);
