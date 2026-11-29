@@ -21,7 +21,7 @@
     lab:        [0, 0, 0, 0, 0, 0, 0, 0.9, 1.0, 0.85, 0.6, 0.45, 0.35, 0.3, 0.3, 0.35, 0.45, 0.55, 0.5, 0.3, 0, 0, 0, 0],
     transport:  [0, 0, 0, 0, 0, 0, 0, 0, 0.7, 1.0, 0.85, 0.6, 0.5, 0.55, 0.65, 0.75, 0.8, 0.7, 0.5, 0.3, 0, 0, 0, 0]
   };
-  var DAY_FACTOR = [0.45, 1.25, 1.0, 0.95, 0.95, 1.0, 0.8]; // Sun..Sat (Monday rush, quiet Sunday)
+  var DAY_FACTOR = [0.6, 1.12, 1.0, 0.95, 0.95, 1.0, 0.8]; // Sun..Sat (Monday rush, quiet Sunday)
 
   /* Deterministic RNG so results are reproducible in tests */
   function rng(seed) {
@@ -132,9 +132,17 @@
   }
 
   /* A typical queue length for an hour: build-up from opening time using the fluid model */
+  /* Random-arrival baseline: even when counters keep up on average, people still
+     queue because arrivals bunch up (Sakasegawa approximation for an M/M/c queue). */
+  function baselineQueue(loc, hour, day) {
+    if (!isOpen(loc, hour)) return 0;
+    var c = loc.counters, rho = Math.min(0.97, arrivalRate(loc, hour, day) / serviceRate(loc));
+    if (rho <= 0) return 0;
+    return Math.pow(rho, Math.sqrt(2 * (c + 1))) / (1 - rho);
+  }
   function typicalQueue(loc, hour, day) {
     if (!isOpen(loc, hour)) return 0;
-    return forecastQueue(loc, 0, loc.open, 0, day, (hour - loc.open) * 60 + 30);
+    return forecastQueue(loc, 0, loc.open, 0, day, (hour - loc.open) * 60 + 30) + baselineQueue(loc, hour, day);
   }
 
   /* Live simulation step: dtMin simulated minutes */
@@ -158,7 +166,7 @@
   return {
     PROFILES: PROFILES, arrivalRate: arrivalRate, serviceRate: serviceRate, isOpen: isOpen,
     forecastQueue: forecastQueue, waitDistribution: waitDistribution, predict: predict,
-    bestTimeToday: bestTimeToday, typicalQueue: typicalQueue, step: step, accuracy: accuracy,
+    bestTimeToday: bestTimeToday, typicalQueue: typicalQueue, baselineQueue: baselineQueue, step: step, accuracy: accuracy,
     crowdLevel: crowdLevel, trendOf: trendOf, rng: rng, fmtHour: fmtHour
   };
 });

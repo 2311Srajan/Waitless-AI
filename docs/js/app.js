@@ -15,7 +15,25 @@
   S.simNow = S.simNow && Date.now() - S.savedAt < 10 * 60000 ? S.simNow + (Date.now() - S.savedAt) : Date.now();
   var ui = { q: '', cat: 'all', sort: 'wait', travel: 0, notified: {} };
 
-  function now() { var d = new Date(S.simNow); return { hour: d.getHours(), minute: d.getMinutes(), day: d.getDay(), date: d }; }
+  /* All places are in India, so the clock always runs on IST, whatever the device time zone. */
+  var IST = 330 * 60000;
+  function istParts(ms) { var d = new Date(ms + IST); return { hour: d.getUTCHours(), minute: d.getUTCMinutes(), day: d.getUTCDay() }; }
+  function now() { var p = istParts(S.simNow); p.date = new Date(S.simNow); return p; }
+  /* Demo clock: if most places are closed right now (evening, night or Sunday), jump the
+     simulation to the next working day at 11 am IST so the demo is never empty. Clearly labelled. */
+  (function demoClock() {
+    if (S.demoClock && Date.now() - (S.savedAt || 0) < 10 * 60000) return;
+    var p = istParts(S.simNow), open = LOCS.filter(function (l) { return E.isOpen(l, p.hour); }).length;
+    if (p.day !== 0 && open >= LOCS.length / 2) { S.demoClock = false; return; }
+    var d = new Date(S.simNow + IST); d.setUTCHours(11, p.minute, 0, 0);
+    if (p.hour >= 11 || p.day === 0) d.setUTCDate(d.getUTCDate() + 1);
+    while (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
+    S.simNow = d.getTime() - IST; S.demoClock = true; S.queues = {};
+  })();
+  function clockLabel() {
+    var n = now();
+    return S.demoClock ? 'DEMO · ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][n.day] + ' ' + fmtTime(n.date) : 'LIVE · ' + fmtTime(n.date);
+  }
   function loc(id) { for (var i = 0; i < LOCS.length; i++) if (LOCS[i].id === id) return LOCS[i]; return null; }
   function queueOf(l) { return S.queues[l.id]; }
 
@@ -83,7 +101,7 @@
 
   /* ---------------- helpers ---------------- */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function fmtTime(d) { return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); }
+  function fmtTime(d) { return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }); }
   function mins(m) { m = Math.round(m); if (m < 60) return m + ' min'; return Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : ''); }
   function crowdClass(c) { return c === 'Low' ? 'low' : c === 'Moderate' ? 'mid' : 'high'; }
   function trendIcon(t) { return t === 'Increasing' ? '↗' : t === 'Decreasing' ? '↘' : '→'; }
@@ -103,7 +121,7 @@
     var t = S.token && !S.token.cancelled ? S.token : null, l = t && loc(t.loc);
     return '<header class="nav"><a class="brand" href="#/"><span class="mark">W</span><span><b>WAITLESS</b><i>AI</i></span></a>' +
       '<nav><a class="' + (active === 'home' ? 'on' : '') + '" href="#/">Explore</a><a class="' + (active === 'insights' ? 'on' : '') + '" href="#/insights">Accuracy</a><a class="' + (active === 'staff' ? 'on' : '') + '" href="#/staff">Staff</a></nav>' +
-      '<span class="live"><i></i>LIVE · ' + esc(fmtTime(now().date)) + '</span></header>' +
+      '<span class="live"><i></i>' + esc(clockLabel()) + '</span></header>' +
       (t ? '<a class="token-pill ' + (t.done ? 'done' : '') + '" href="#/token"><b>Token ' + t.number + '</b> · ' + esc(l.name) + ' · ' + (t.done ? 'Your turn!' : t.position + ' ahead') + ' →</a>' : '') +
       '<main>' + body + '</main>' +
       '<footer><span><b>WAITLESS AI</b> · Real-time queue intelligence</span><span>Demo: queues are simulated from typical demand patterns, not live data from these places.</span></footer>';
@@ -123,7 +141,7 @@
       '<div class="chips">' + [['all', 'All']].concat(Object.keys(CATS).map(function (k) { return [k, CATS[k].icon + ' ' + CATS[k].label]; })).map(function (c) {
         return '<button class="chip ' + (ui.cat === c[0] ? 'on' : '') + '" data-act="cat" data-v="' + c[0] + '">' + esc(c[1]) + '</button>';
       }).join('') + '</div></section>' +
-      '<div class="demo-note">ⓘ Demo mode: queues are simulated from typical demand at these places, not live feeds. Staff updates on the Staff tab change the numbers instantly.</div>' +
+      '<div class="demo-note">ⓘ Demo mode: queues are simulated from typical demand at these places, not live feeds.' + (S.demoClock ? ' Most places are closed right now, so the demo clock is set to the next working day, 11 am IST.' : '') + ' Staff updates on the Staff tab change the numbers instantly.</div>' +
       '<div class="list-head"><span>' + list.length + ' places</span><button class="link" data-act="sort">' + (ui.sort === 'wait' ? 'Sorted by shortest wait' : 'Default order') + ' ⇅</button></div>' +
       '<section class="grid" id="grid">' + list.map(cardHtml).join('') + '</section>';
     return shell(h, 'home');
@@ -274,7 +292,7 @@
   /* ---------------- live refresh without losing scroll/focus ---------------- */
   function liveRefresh() {
     var r = route(), clock = app.querySelector('.live');
-    if (clock) clock.innerHTML = '<i></i>LIVE · ' + esc(fmtTime(now().date));
+    if (clock) clock.innerHTML = '<i></i>' + esc(clockLabel());
     var pill = app.querySelector('.token-pill'), t = S.token;
     if (pill && t) pill.innerHTML = '<b>Token ' + t.number + '</b> · ' + esc(loc(t.loc).name) + ' · ' + (t.done ? 'Your turn!' : t.position + ' ahead') + ' →';
     if (r.name === 'home' || r.name === '') {
