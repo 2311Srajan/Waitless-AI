@@ -296,7 +296,7 @@
   /* ---------------- Live load test ---------------- */
   /* Recorded k6 run against the Spring Boot backend (load-test.js, raw data in load-test-raw.json) */
   var K6 = { date: '20 Oct 2026', endpoint: 'GET /api/v1/locations', vus: 10, duration: '40 s', reqs: 221, failed: 0, avg: 4.83, p50: 4.09, p95: 8.58, p99: 19.59, max: 68.91 };
-  var LT = { running: false, done: false, maxVU: Math.min(8, Math.max(2, (navigator.hardwareConcurrency || 4))), dur: 20, workers: [], all: [], errors: 0, sec: [], t0: 0, timer: null };
+  var LT = { running: false, done: false, maxVU: 4, dur: 20, workers: [], all: [], errors: 0, sec: [], t0: 0, timer: null };
   function pct(sorted, p) { if (!sorted.length) return 0; return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]; }
   function fmtMs(v) { return v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v); }
   function targetVU(t) { // k6-style stages: ramp up, hold, ramp down
@@ -317,7 +317,7 @@
     LT.timer = setInterval(ltTick, 250); ltTick(); render();
   }
   function ltSpawn() {
-    var w = new Worker('js/loadworker.js?v=5');
+    var w = new Worker('js/loadworker.js?v=6');
     w.onmessage = function (e) {
       var d = e.data; if (!d || d.done) return;
       for (var i = 0; i < d.lat.length; i++) { LT.all.push(d.lat[i]); LT.cur.lat.push(d.lat[i]); }

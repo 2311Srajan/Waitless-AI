@@ -4,7 +4,7 @@
  * back-to-back, timing each one. Results go to the page in small batches.
  */
 /* global importScripts, WaitlessEngine, WAITLESS_LOCATIONS */
-importScripts('engine.js?v=5', 'data.js?v=5');
+importScripts('engine.js?v=6', 'data.js?v=6');
 
 var running = false, seed = 1;
 function rnd() { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }
