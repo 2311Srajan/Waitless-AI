@@ -5,6 +5,7 @@
 (function () {
   'use strict';
   var E = window.WaitlessEngine, LOCS = window.WAITLESS_LOCATIONS, CATS = window.WAITLESS_CATEGORIES;
+  var AI = window.WaitlessAssistant, CONF = window.WAITLESS_CONFIG || {};
   var KEY = 'waitless.v1';
   var app = document.getElementById('app');
   var rnd = E.rng(Date.now() % 100000);
@@ -13,7 +14,7 @@
   var S = load() || {};
   S.queues = S.queues || {}; S.staff = S.staff || {}; S.obs = S.obs || []; S.speed = S.speed || 1;
   S.simNow = S.simNow && Date.now() - S.savedAt < 10 * 60000 ? S.simNow + (Date.now() - S.savedAt) : Date.now();
-  var ui = { q: '', cat: 'all', sort: 'wait', travel: 0, notified: {} };
+  var ui = { q: '', cat: 'all', sort: 'wait', travel: 0, notified: {}, chat: [], asking: false, askLang: 'hi-IN', listening: false };
 
   /* All places are in India, so the clock always runs on IST, whatever the device time zone. */
   var IST = 330 * 60000;
@@ -120,11 +121,11 @@
   function shell(body, active) {
     var t = S.token && !S.token.cancelled ? S.token : null, l = t && loc(t.loc);
     return '<header class="nav"><a class="brand" href="#/"><span class="mark">W</span><span><b>WAITLESS</b><i>AI</i></span></a>' +
-      '<nav><a class="' + (active === 'home' ? 'on' : '') + '" href="#/">Explore</a><a class="' + (active === 'insights' ? 'on' : '') + '" href="#/insights">Accuracy</a><a class="' + (active === 'staff' ? 'on' : '') + '" href="#/staff">Staff</a></nav>' +
+      '<nav><a class="' + (active === 'home' ? 'on' : '') + '" href="#/">Explore</a><a class="ask-link ' + (active === 'ask' ? 'on' : '') + '" href="#/ask">✦ Ask AI</a><a class="' + (active === 'insights' ? 'on' : '') + '" href="#/insights">Accuracy</a><a class="' + (active === 'staff' ? 'on' : '') + '" href="#/staff">Staff</a><a class="nav-load ' + (active === 'load' ? 'on' : '') + '" href="#/load">Load test</a></nav>' +
       '<span class="live"><i></i>' + esc(clockLabel()) + '</span></header>' +
       (t ? '<a class="token-pill ' + (t.done ? 'done' : '') + '" href="#/token"><b>Token ' + t.number + '</b> · ' + esc(l.name) + ' · ' + (t.done ? 'Your turn!' : t.position + ' ahead') + ' →</a>' : '') +
       '<main>' + body + '</main>' +
-      '<footer><span><b>WAITLESS AI</b> · Real-time queue intelligence</span><span>Demo: queues are simulated from typical demand patterns, not live data from these places.</span></footer>';
+      '<footer><span><b>WAITLESS AI</b> · Real-time queue intelligence · <a href="#/load">⚡ Live load test</a> · <a href="#/ask">✦ Ask AI</a></span><span>Demo: queues are simulated from typical demand patterns, not live data from these places.</span></footer>';
   }
 
   /* ---------------- views ---------------- */
@@ -138,6 +139,7 @@
     var h = '<section class="hero"><span class="badge">✦ AI-POWERED QUEUE INTELLIGENCE</span><h1>Know the wait.<br><span>Before you go.</span></h1>' +
       '<p>Live wait estimates with a realistic range, the best time to visit today, and a virtual token, for hospitals, government offices, banks and labs.</p>' +
       '<div class="search"><span>⌕</span><input id="q" placeholder="Search hospital, office, bank, lab or city…" value="' + esc(ui.q) + '" autocomplete="off"></div>' +
+      '<a class="ask-cta" href="#/ask"><span class="spark">✦</span><span><b>Ask AI in Hindi or English</b><small>“AIIMS mein abhi kitna wait hai?” · “पासपोर्ट ऑफिस कब जाऊं?”</small></span><em>🎤</em></a>' +
       '<div class="chips">' + [['all', 'All']].concat(Object.keys(CATS).map(function (k) { return [k, CATS[k].icon + ' ' + CATS[k].label]; })).map(function (c) {
         return '<button class="chip ' + (ui.cat === c[0] ? 'on' : '') + '" data-act="cat" data-v="' + c[0] + '">' + esc(c[1]) + '</button>';
       }).join('') + '</div></section>' +
@@ -226,12 +228,183 @@
       '<text x="90" y="92" class="ring-big">' + big + '</text><text x="90" y="118" class="ring-small">' + small + '</text></svg>';
   }
 
+  /* ---------------- Ask AI ---------------- */
+  var EXAMPLES = ['AIIMS mein abhi kitna wait hai?', 'पासपोर्ट ऑफिस कब जाऊं?', 'Shortest wait hospital in Indore', 'Kal RTO kab jaun?', 'Bhopal mein sabse kam wait kahan hai?'];
+  function snapshot() {
+    var n = now();
+    return { now: n, rows: LOCS.map(function (l) { var q = queueOf(l); return { l: l, q: q, p: E.predict(l, q, n, 0), bt: E.bestTimeToday(l, q, n) }; }) };
+  }
+  function miniCard(id) {
+    var l = loc(id); if (!l) return '';
+    var p = predictFor(l);
+    return '<a class="mini" href="#/place/' + l.id + '"><span class="cat ' + l.category + '">' + CATS[l.category].icon + '</span><div><b>' + esc(l.name) + '</b><small>' + esc(l.unit + ' · ' + l.city) + '</small></div>' +
+      (p.open ? '<span class="pill ' + crowdClass(p.crowd) + '">' + p.waitP50 + ' min</span>' : '<span class="pill">Closed</span>') + '</a>';
+  }
+  V.ask = function () {
+    var micOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    var log = ui.chat.map(function (m, i) {
+      if (m.role === 'user') return '<div class="msg user"><p>' + esc(m.text) + '</p></div>';
+      return '<div class="msg bot"><p>' + esc(m.text) + '</p>' + (m.placeIds || []).map(miniCard).join('') +
+        '<div class="msg-foot"><span class="src-tag ' + (m.ai ? 'ai' : 'off') + '">' + (m.ai ? '✦ Gemini AI · uses only the live estimates' : '⚡ Offline answer · same live estimates') + '</span>' +
+        ('speechSynthesis' in window ? '<button class="link" data-act="speak" data-i="' + i + '">🔊 Listen</button>' : '') + '</div></div>';
+    }).join('');
+    var h = '<section class="hero small"><span class="badge">✦ AI ASSISTANT</span><h1>Ask about any <span>queue</span></h1><p>Speak or type in Hindi, Hinglish or English. Answers use only the live wait estimates from the model, never made-up numbers.</p></section>' +
+      '<section class="chat panel">' +
+      (ui.chat.length ? '<div class="log" id="log">' + log + (ui.asking ? '<div class="msg bot typing"><p><i></i><i></i><i></i></p></div>' : '') + '</div>'
+        : '<div class="examples"><p class="muted small">Try one of these:</p>' + EXAMPLES.map(function (q) { return '<button class="chip" data-act="example" data-v="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>') +
+      '<form class="ask-bar" data-act="askForm">' +
+      (micOk ? '<button type="button" class="mic ' + (ui.listening ? 'on' : '') + '" data-act="mic" aria-label="Speak your question">' + (ui.listening ? '■' : '🎤') + '</button>' : '') +
+      '<input id="askQ" placeholder="' + (ui.listening ? 'Listening…' : 'e.g. Hamidia mein kitni bheed hai?') + '" autocomplete="off" maxlength="300">' +
+      '<button class="btn primary" type="submit"' + (ui.asking ? ' disabled' : '') + '>Ask</button></form>' +
+      (micOk ? '<div class="mic-lang"><span class="muted small">Voice language</span><div class="seg small">' + [['hi-IN', 'हिंदी / Hinglish'], ['en-IN', 'English']].map(function (x) { return '<button type="button" class="' + (ui.askLang === x[0] ? 'on' : '') + '" data-act="askLang" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' : '') +
+      '</section>' +
+      '<p class="muted small center">The assistant explains the queue model\'s numbers; it does not see any personal data. Demo queues are simulated.</p>';
+    return shell(h, 'ask');
+  };
+  function askQuestion(q) {
+    q = String(q || '').trim(); if (!q || ui.asking) return;
+    ui.chat.push({ role: 'user', text: q }); ui.asking = true; render(); scrollLog();
+    var snap = snapshot();
+    AI.ask(q, snap.rows, snap.now, CONF.aiProxyUrl).then(function (r) {
+      ui.chat.push({ role: 'bot', text: r.answer, placeIds: r.placeIds, ai: r.ai, lang: r.lang });
+      ui.asking = false; if (route().name === 'ask') { render(); scrollLog(); }
+    });
+  }
+  function scrollLog() { var l = document.getElementById('log'); if (l) l.scrollTop = l.scrollHeight; var i = document.getElementById('askQ'); if (i && !('ontouchstart' in window)) i.focus(); }
+  var recog = null;
+  function toggleMic() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+    if (recog) { try { recog.stop(); } catch (e) { } return; }
+    recog = new SR(); recog.lang = ui.askLang; recog.interimResults = true; recog.maxAlternatives = 1;
+    var finalText = '';
+    recog.onresult = function (e) {
+      var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      finalText = t; var inp = document.getElementById('askQ'); if (inp) inp.value = t;
+    };
+    recog.onerror = function (e) { toast(e.error === 'not-allowed' ? 'Microphone permission is blocked. Allow it in the browser settings.' : 'Could not hear that. Please try again or type.', 'warn'); };
+    recog.onend = function () { recog = null; ui.listening = false; render(); if (finalText.trim()) askQuestion(finalText); };
+    ui.listening = true; render();
+    try { recog.start(); } catch (e) { recog = null; ui.listening = false; render(); }
+  }
+  function speak(i) {
+    var m = ui.chat[i]; if (!m || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(m.text); u.lang = m.lang === 'en' ? 'en-IN' : 'hi-IN'; u.rate = 0.95;
+    speechSynthesis.speak(u);
+  }
+
+  /* ---------------- Live load test ---------------- */
+  /* Recorded k6 run against the Spring Boot backend (load-test.js, raw data in load-test-raw.json) */
+  var K6 = { date: '20 Oct 2026', endpoint: 'GET /api/v1/locations', vus: 10, duration: '40 s', reqs: 221, failed: 0, avg: 4.83, p50: 4.09, p95: 8.58, p99: 19.59, max: 68.91 };
+  var LT = { running: false, done: false, maxVU: Math.min(8, Math.max(2, (navigator.hardwareConcurrency || 4))), dur: 20, workers: [], all: [], errors: 0, sec: [], t0: 0, timer: null };
+  function pct(sorted, p) { if (!sorted.length) return 0; return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]; }
+  function fmtMs(v) { return v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v); }
+  function targetVU(t) { // k6-style stages: ramp up, hold, ramp down
+    var f = t / LT.dur, m = LT.maxVU, half = Math.max(1, Math.ceil(m / 2));
+    if (f < 0.2) return 1; if (f < 0.4) return half; if (f < 0.8) return m; if (f < 1) return half; return 0;
+  }
+  function ltStats() {
+    var s = LT.all.slice().sort(function (a, b) { return a - b; }), sum = 0; for (var i = 0; i < s.length; i++) sum += s[i];
+    var elapsed = Math.max(0.001, ((LT.done ? LT.endAt : performance.now()) - LT.t0) / 1000);
+    var cur = LT.sec.length ? LT.sec[LT.sec.length - 1] : null, last = LT.sec.length > 1 ? LT.sec[LT.sec.length - 2] : cur;
+    return { n: s.length, avg: s.length ? sum / s.length : 0, p50: pct(s, .5), p95: pct(s, .95), p99: pct(s, .99), max: s.length ? s[s.length - 1] : 0,
+      rps: Math.round(s.length / elapsed), curRps: last ? last.n : 0, vus: LT.workers.length, elapsed: elapsed };
+  }
+  function ltStart() {
+    if (LT.running || typeof Worker === 'undefined') { if (typeof Worker === 'undefined') toast('This browser cannot run background threads for the test.', 'warn'); return; }
+    LT.running = true; LT.done = false; LT.all = []; LT.errors = 0; LT.sec = []; LT.t0 = performance.now();
+    LT.cur = { n: 0, lat: [], vus: 0 };
+    LT.timer = setInterval(ltTick, 250); ltTick(); render();
+  }
+  function ltSpawn() {
+    var w = new Worker('js/loadworker.js?v=5');
+    w.onmessage = function (e) {
+      var d = e.data; if (!d || d.done) return;
+      for (var i = 0; i < d.lat.length; i++) { LT.all.push(d.lat[i]); LT.cur.lat.push(d.lat[i]); }
+      LT.cur.n += d.lat.length; LT.errors += d.errors;
+    };
+    w.onerror = function () { LT.errors++; };
+    w.postMessage({ cmd: 'start', seed: 1000 + LT.workers.length * 7919 + Math.floor(Math.random() * 1e6) });
+    LT.workers.push(w);
+  }
+  function ltTick() {
+    var t = (performance.now() - LT.t0) / 1000, want = LT.running ? targetVU(t) : 0;
+    while (LT.workers.length < want) ltSpawn();
+    while (LT.workers.length > want) { var w = LT.workers.pop(); w.postMessage({ cmd: 'stop' }); w.terminate(); }
+    var secIdx = Math.floor(t);
+    if (secIdx > LT.sec.length - 1 || !LT.sec.length) {
+      if (LT.sec.length) { var c = LT.sec[LT.sec.length - 1]; c.lat.sort(function (a, b) { return a - b; }); c.p95 = pct(c.lat, .95); c.lat = null; }
+      LT.cur = { n: 0, lat: [], vus: LT.workers.length }; LT.sec.push(LT.cur);
+    }
+    LT.cur.vus = Math.max(LT.cur.vus, LT.workers.length);
+    if (t >= LT.dur && LT.running) ltStop();
+    if (route().name === 'load') ltPaint();
+  }
+  function ltStop() {
+    LT.running = false; LT.done = true; LT.endAt = performance.now();
+    LT.workers.forEach(function (w) { w.postMessage({ cmd: 'stop' }); w.terminate(); }); LT.workers = [];
+    clearInterval(LT.timer);
+    var c = LT.sec[LT.sec.length - 1]; if (c && c.lat) { c.lat.sort(function (a, b) { return a - b; }); c.p95 = pct(c.lat, .95); c.lat = null; }
+    if (route().name === 'load') render();
+  }
+  function ltChart() {
+    var data = LT.sec.filter(function (x) { return x.lat === null || x === LT.sec[LT.sec.length - 1]; });
+    var W = 640, H = 200, n = Math.max(LT.dur, data.length), maxR = Math.max(10, Math.max.apply(null, data.map(function (x) { return x.n; }).concat([0])));
+    var maxV = LT.maxVU, bw = (W - 40) / n;
+    var bars = data.map(function (x, i) { var h = x.vus / maxV * (H - 40); return '<rect x="' + (30 + i * bw + 1) + '" y="' + (H - 20 - h) + '" width="' + Math.max(1, bw - 2) + '" height="' + h + '" class="vu"/>'; }).join('');
+    var pts = data.map(function (x, i) { return (30 + i * bw + bw / 2).toFixed(1) + ',' + (H - 20 - x.n / maxR * (H - 40)).toFixed(1); }).join(' ');
+    return '<svg class="lt-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + bars +
+      '<line x1="30" y1="' + (H - 20) + '" x2="' + (W - 10) + '" y2="' + (H - 20) + '" class="axis"/>' +
+      (data.length > 1 ? '<polyline points="' + pts + '" class="rps"/>' : '') +
+      '<text x="32" y="14" class="lbl">' + maxR.toLocaleString('en-IN') + ' req/s</text><text x="' + (W - 12) + '" y="' + (H - 4) + '" class="lbl end">' + n + ' s</text></svg>' +
+      '<div class="legend"><span><i class="l-rps"></i>Requests per second</span><span><i class="l-vu"></i>Virtual users (max ' + maxV + ')</span></div>';
+  }
+  function ltBody() {
+    var st = ltStats(), pass = st.p95 < 45 && LT.errors === 0;
+    var status = LT.running ? '<span class="pill mid">● Running · ' + Math.min(LT.dur, Math.floor(st.elapsed)) + ' / ' + LT.dur + ' s</span>'
+      : LT.done ? '<span class="pill ' + (pass ? 'low' : 'high') + '">' + (pass ? '✓ Passed' : '✗ Failed') + ' · p95 &lt; 45 ms' + (LT.errors ? ', ' + LT.errors + ' errors' : '') + '</span>' : '<span class="pill">Ready</span>';
+    return '<div class="panel-h"><h3>Live test on this device</h3>' + status + '</div>' +
+      '<section class="kpis lt">' +
+      '<div><b>' + st.vus + '</b><span>virtual users now</span></div>' +
+      '<div><b>' + st.n.toLocaleString('en-IN') + '</b><span>requests</span></div>' +
+      '<div><b>' + (LT.running ? st.curRps : st.rps).toLocaleString('en-IN') + '</b><span>' + (LT.running ? 'req/s (last second)' : 'req/s average') + '</span></div>' +
+      '<div><b>' + fmtMs(st.p50) + ' ms</b><span>p50 latency</span></div>' +
+      '<div><b>' + fmtMs(st.p95) + ' ms</b><span>p95 latency</span></div>' +
+      '<div><b>' + fmtMs(st.p99) + ' ms</b><span>p99 latency</span></div>' +
+      '<div><b>' + LT.errors + '</b><span>errors</span></div>' +
+      '<div><b>' + fmtMs(st.max) + ' ms</b><span>slowest</span></div></section>' + ltChart();
+  }
+  function ltPaint() { var el = document.getElementById('ltLive'); if (el) el.innerHTML = ltBody(); }
+  function ltDownload() {
+    var st = ltStats();
+    var out = { test: 'WAITLESS AI live load test (in-browser prediction engine)', when: new Date().toISOString(), device: navigator.userAgent, maxVirtualUsers: LT.maxVU, durationSec: LT.dur,
+      stages: 'ramp 1 -> ' + Math.ceil(LT.maxVU / 2) + ' -> ' + LT.maxVU + ' -> hold -> ' + Math.ceil(LT.maxVU / 2), requests: st.n, errors: LT.errors, reqPerSecAvg: st.rps,
+      latencyMs: { avg: +st.avg.toFixed(3), p50: +st.p50.toFixed(3), p95: +st.p95.toFixed(3), p99: +st.p99.toFixed(3), max: +st.max.toFixed(3) }, threshold: 'p95 < 45 ms', passed: st.p95 < 45 && LT.errors === 0,
+      perSecond: LT.sec.map(function (x, i) { return { second: i + 1, requests: x.n, virtualUsers: x.vus, p95Ms: x.p95 != null ? +x.p95.toFixed(3) : null }; }) };
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+    a.download = 'waitless-load-test.json'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  V.load = function () {
+    var h = '<section class="hero small"><span class="badge">⚡ LIVE LOAD TEST</span><h1>Can it handle a <span>rush?</span></h1><p>Run a real load test right here. Virtual users, each on its own thread, send prediction requests back-to-back to the same queue model the app uses, ramping up and down like a k6 test.</p></section>' +
+      '<section class="panel lt-controls"><div class="row-ctl"><div><span class="muted small">Max virtual users</span><div class="seg small">' + [2, 4, 8, 16].map(function (v) { return '<button class="' + (LT.maxVU === v ? 'on' : '') + '" data-act="ltVU" data-v="' + v + '"' + (LT.running ? ' disabled' : '') + '>' + v + '</button>'; }).join('') + '</div></div>' +
+      '<div><span class="muted small">Duration</span><div class="seg small">' + [10, 20, 30].map(function (v) { return '<button class="' + (LT.dur === v ? 'on' : '') + '" data-act="ltDur" data-v="' + v + '"' + (LT.running ? ' disabled' : '') + '>' + v + ' s</button>'; }).join('') + '</div></div>' +
+      '<div class="ctl-btns">' + (LT.running ? '<button class="btn ghost" data-act="ltStop">■ Stop</button>' : '<button class="btn primary" data-act="ltStart">▶ ' + (LT.done ? 'Run again' : 'Start load test') + '</button>') +
+      (LT.done ? '<button class="btn ghost" data-act="ltDl">⬇ Results (JSON)</button>' : '') + '</div></div>' +
+      '<p class="muted small">Stages: 1 user → ' + Math.ceil(LT.maxVU / 2) + ' → ' + LT.maxVU + ' (hold) → ' + Math.ceil(LT.maxVU / 2) + '. One request = a full prediction: 400-run Monte Carlo wait range plus the arrival-time forecast. This device has ' + (navigator.hardwareConcurrency || '?') + ' CPU threads.</p></section>' +
+      '<section class="panel" id="ltLive">' + ltBody() + '</section>' +
+      '<section class="panel"><div class="panel-h"><h3>Backend API (Spring Boot) · recorded k6 run</h3><span class="pill low">✓ 0 failed</span></div>' +
+      '<section class="kpis lt"><div><b>' + K6.vus + '</b><span>virtual users</span></div><div><b>' + K6.reqs + '</b><span>requests in ' + K6.duration + '</span></div><div><b>' + K6.p50 + ' ms</b><span>p50 latency</span></div><div><b>' + K6.p95 + ' ms</b><span>p95 latency</span></div><div><b>' + K6.p99 + ' ms</b><span>p99 latency</span></div><div><b>' + K6.max + ' ms</b><span>slowest</span></div></section>' +
+      '<p class="muted small">' + K6.endpoint + ' on ' + K6.date + ', threshold p95 &lt; 45 ms: passed. Script: <code>load-test.js</code> (run with <code>k6 run load-test.js</code>), raw output: <code>load-test-raw.json</code>.</p></section>';
+    return shell(h, 'load');
+  };
+
   V.insights = function () {
     var a = E.accuracy(S.obs), sim = S.obs.filter(function (o) { return o.source === 'simulated'; }).length, real = S.obs.length - sim;
     var max = Math.max.apply(null, S.obs.map(function (o) { return Math.max(o.predicted, o.actual); }).concat([30]));
     var dots = S.obs.map(function (o) { return '<circle cx="' + (30 + o.predicted / max * 300) + '" cy="' + (310 - o.actual / max * 280) + '" r="4" class="' + o.source + '"/>'; }).join('');
     var h = '<section class="hero small"><span class="badge">MODEL ACCURACY</span><h1>How good are the <span>predictions?</span></h1><p>Every finished token compares what we predicted with how long the wait really took.</p></section>' +
       '<section class="kpis"><div><b>' + a.mae + ' min</b><span>average error (MAE)</span></div><div><b>' + a.within10 + '%</b><span>within ±10 min</span></div><div><b>' + (a.bias > 0 ? '+' : '') + a.bias + '</b><span>bias (min)</span></div><div><b>' + a.n + '</b><span>visits checked</span></div></section>' +
+      '<a class="ask-cta lt-cta" href="#/load"><span class="spark">⚡</span><span><b>Live load test</b><small>Hammer the prediction engine with virtual users and watch p95 latency live</small></span><em>→</em></a>' +
       '<section class="detail-grid"><div class="panel wide"><h3>Predicted vs actual wait</h3><svg class="scatter" viewBox="0 0 340 340"><line x1="30" y1="310" x2="330" y2="30" class="diag"/><line x1="30" y1="310" x2="330" y2="310" class="axis"/><line x1="30" y1="310" x2="30" y2="20" class="axis"/>' + dots +
       '<text x="180" y="334" class="lbl">predicted (min)</text><text x="12" y="170" class="lbl" transform="rotate(-90 12 170)">actual (min)</text></svg>' +
       '<p class="muted small"><span class="dot simulated"></span> ' + sim + ' simulated backtest visits · <span class="dot token"></span> ' + real + ' completed tokens. Points on the diagonal are perfect predictions.</p></div>' +
@@ -254,6 +427,15 @@
 
   /* ---------------- actions ---------------- */
   var A = {
+    ltStart: function () { ltStart(); },
+    ltStop: function () { ltStop(); },
+    ltDl: function () { ltDownload(); },
+    ltVU: function (el) { LT.maxVU = +el.getAttribute('data-v'); render(); },
+    ltDur: function (el) { LT.dur = +el.getAttribute('data-v'); render(); },
+    example: function (el) { askQuestion(el.getAttribute('data-v')); },
+    mic: function () { toggleMic(); },
+    askLang: function (el) { ui.askLang = el.getAttribute('data-v'); render(); },
+    speak: function (el) { speak(+el.getAttribute('data-i')); },
     cat: function (el) { ui.cat = el.getAttribute('data-v'); render(); },
     sort: function () { ui.sort = ui.sort === 'wait' ? 'default' : 'wait'; render(); },
     travel: function (el) { ui.travel = +el.getAttribute('data-v'); render(); },
@@ -280,6 +462,9 @@
     },
     reset: function () { if (confirm('Reset all demo data?')) { localStorage.removeItem(KEY); location.hash = '#/'; location.reload(); } }
   };
+  document.addEventListener('submit', function (e) {
+    if (e.target.getAttribute('data-act') === 'askForm') { e.preventDefault(); var i = document.getElementById('askQ'); askQuestion(i && i.value); }
+  });
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]'); if (!el) return;
     var f = A[el.getAttribute('data-act')]; if (f) { e.preventDefault(); f(el); }
