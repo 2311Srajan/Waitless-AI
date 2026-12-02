@@ -44,4 +44,16 @@ t('context sent to the AI lists every place and stays under the proxy cap', () =
   L.forEach((l) => assert.ok(c.includes(l.id)));
   assert.ok(c.length + 320 < 3500);
 });
+
+t('builds a structured agent payload with provenance and arrival forecasts', () => {
+  const payload = A.buildAgentPayload('AIIMS mein kitna wait?', rows, now);
+  assert.strictEqual(payload.app, 'waitless');
+  assert.strictEqual(payload.version, 2);
+  assert.strictEqual(payload.question, 'AIIMS mein kitna wait?');
+  assert.strictEqual(payload.now.timezone, 'Asia/Kolkata');
+  assert.strictEqual(payload.places.length, L.length);
+  assert.strictEqual(payload.places[0].arrivalForecasts.length, 4);
+  assert.ok(['staff-updated', 'simulated'].includes(payload.places[0].dataSource));
+  assert.ok(payload.places[0].id);
+});
 console.log('\n' + n + ' tests passed');
