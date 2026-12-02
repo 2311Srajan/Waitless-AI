@@ -159,25 +159,59 @@
   }
 
   /* ---------- AI answer through the proxy ---------- */
+  function buildAgentPayload(question, rows, now) {
+    var tomorrowDay = (now.day + 1) % 7;
+    return {
+      app: 'waitless',
+      version: 2,
+      question: question.slice(0, 300),
+      text: buildContext(rows, now) + '\nQUESTION: ' + question.slice(0, 300),
+      now: { day: DAYS[now.day], hour: now.hour, minute: now.minute, timezone: 'Asia/Kolkata' },
+      places: rows.map(function (r) {
+        var l = r.l, p = r.p, tomorrow = bestOnDay(l, tomorrowDay);
+        return {
+          id: l.id, name: l.name, city: l.city, category: l.category,
+          isOpen: !!p.open, waitMinutes: p.waitP50, waitLow: p.waitLow, waitHigh: p.waitHigh,
+          queuePeople: Math.round(r.q), trend: p.trend,
+          bestToday: r.bt && r.bt.best ? { hour: r.bt.best.hour, waitMinutes: r.bt.best.wait } : null,
+          bestTomorrow: tomorrow ? { hour: tomorrow.hour, waitMinutes: tomorrow.wait } : null,
+          arrivalForecasts: [0, 15, 30, 60].map(function (minutes) {
+            var forecast = E.predict(l, r.q, now, minutes);
+            return { travelMinutes: minutes, waitMinutes: forecast.waitP50, isOpen: !!forecast.open };
+          }),
+          dataSource: r.source === 'staff' ? 'staff-updated' : 'simulated',
+          updatedAt: r.updatedAt || null
+        };
+      })
+    };
+  }
+
   function askAI(question, rows, now, proxyUrl, timeoutMs) {
     if (!proxyUrl) return Promise.reject(new Error('no proxy'));
     var ids = rows.map(function (r) { return r.l.id; });
-    var text = buildContext(rows, now) + '\nQUESTION: ' + question.slice(0, 300);
+    var payload = buildAgentPayload(question, rows, now);
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 12000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 18000);
     return fetch(proxyUrl, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ app: 'waitless', text: text }), signal: ctrl ? ctrl.signal : undefined
+      body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       clearTimeout(timer);
       if (!r.ok) throw new Error('proxy ' + r.status);
       return r.json();
     }).then(function (j) {
-      var raw = String(j.text || '').replace(/^```(json)?|```$/g, '').trim();
+      var raw = String(j.text || '').replace(/^\`\`\`(json)?|\`\`\`$/g, '').trim();
       var o = JSON.parse(raw);
       if (!o || typeof o.answer !== 'string' || !o.answer.trim()) throw new Error('empty answer');
       var placeIds = (Array.isArray(o.place_ids) ? o.place_ids : []).filter(function (id) { return ids.indexOf(id) >= 0; }).slice(0, 3);
-      return { answer: o.answer.trim().slice(0, 700), placeIds: placeIds, lang: lang(question), ai: true };
+      return {
+        answer: o.answer.trim().slice(0, 700),
+        placeIds: placeIds,
+        lang: lang(question),
+        ai: true,
+        agentic: o.agentic === true,
+        toolsUsed: Array.isArray(o.tools_used) ? o.tools_used.slice(0, 4) : []
+      };
     }, function (e) { clearTimeout(timer); throw e; });
   }
 
@@ -188,5 +222,5 @@
     });
   }
 
-  return { lang: lang, parse: parse, buildContext: buildContext, localAnswer: localAnswer, askAI: askAI, ask: ask, bestOnDay: bestOnDay };
+  return { lang: lang, parse: parse, buildContext: buildContext, buildAgentPayload: buildAgentPayload, localAnswer: localAnswer, askAI: askAI, ask: ask, bestOnDay: bestOnDay };
 });
