@@ -170,7 +170,7 @@ async function runWaitlessAgent(body, env) {
     finalText = ((((result.candidates || [])[0] || {}).content || {}).parts || []).map((part) => part.text || '').join('');
   }
 
-  const cleaned = String(finalText).replace(/^\\s*\x60\x60\x60(?:json)?\\s*/i, '').replace(/\\s*\x60\x60\x60\\s*$/, '').trim();
+  const cleaned = String(finalText).replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
   const output = JSON.parse(cleaned);
   if (!output || typeof output.answer !== 'string' || !output.answer.trim()) throw new Error('Agent returned an empty answer.');
   const knownIds = places.map((p) => p.id);
