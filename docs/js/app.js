@@ -232,7 +232,12 @@
   var EXAMPLES = ['AIIMS mein abhi kitna wait hai?', 'पासपोर्ट ऑफिस कब जाऊं?', 'Shortest wait hospital in Indore', 'Kal RTO kab jaun?', 'Bhopal mein sabse kam wait kahan hai?'];
   function snapshot() {
     var n = now();
-    return { now: n, rows: LOCS.map(function (l) { var q = queueOf(l); return { l: l, q: q, p: E.predict(l, q, n, 0), bt: E.bestTimeToday(l, q, n) }; }) };
+    return { now: n, rows: LOCS.map(function (l) {
+      var q = queueOf(l), staffTime = S.staff[l.id] || null;
+      return { l: l, q: q, p: E.predict(l, q, n, 0), bt: E.bestTimeToday(l, q, n),
+        source: staffTime ? 'staff' : 'simulated',
+        updatedAt: staffTime ? new Date(staffTime).toISOString() : null };
+    }) };
   }
   function miniCard(id) {
     var l = loc(id); if (!l) return '';
@@ -245,10 +250,10 @@
     var log = ui.chat.map(function (m, i) {
       if (m.role === 'user') return '<div class="msg user"><p>' + esc(m.text) + '</p></div>';
       return '<div class="msg bot"><p>' + esc(m.text) + '</p>' + (m.placeIds || []).map(miniCard).join('') +
-        '<div class="msg-foot"><span class="src-tag ' + (m.ai ? 'ai' : 'off') + '">' + (m.ai ? '✦ Gemini AI · uses only the live estimates' : '⚡ Offline answer · same live estimates') + '</span>' +
+        '<div class="msg-foot"><span class="src-tag ' + (m.ai ? 'ai' : 'off') + '">' + (m.agentic ? '✦ Agentic Gemini · ' + (m.toolsUsed || []).length + ' tools used' : m.ai ? '✦ Gemini AI · grounded in queue estimates' : '⚡ Offline answer · same queue estimates') + '</span>' +
         ('speechSynthesis' in window ? '<button class="link" data-act="speak" data-i="' + i + '">🔊 Listen</button>' : '') + '</div></div>';
     }).join('');
-    var h = '<section class="hero small"><span class="badge">✦ AI ASSISTANT</span><h1>Ask about any <span>queue</span></h1><p>Speak or type in Hindi, Hinglish or English. Answers use only the live wait estimates from the model, never made-up numbers.</p></section>' +
+    var h = '<section class="hero small"><span class="badge">✦ GENERATIVE + AGENTIC AI</span><h1>Ask about any <span>queue</span></h1><p>Ask in Hindi, Hinglish or English. The agent can look up queue status, compare locations, check best visit times and forecast your arrival using the queue model.</p></section>' +
       '<section class="chat panel">' +
       (ui.chat.length ? '<div class="log" id="log">' + log + (ui.asking ? '<div class="msg bot typing"><p><i></i><i></i><i></i></p></div>' : '') + '</div>'
         : '<div class="examples"><p class="muted small">Try one of these:</p>' + EXAMPLES.map(function (q) { return '<button class="chip" data-act="example" data-v="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>') +
@@ -266,7 +271,7 @@
     ui.chat.push({ role: 'user', text: q }); ui.asking = true; render(); scrollLog();
     var snap = snapshot();
     AI.ask(q, snap.rows, snap.now, CONF.aiProxyUrl).then(function (r) {
-      ui.chat.push({ role: 'bot', text: r.answer, placeIds: r.placeIds, ai: r.ai, lang: r.lang });
+      ui.chat.push({ role: 'bot', text: r.answer, placeIds: r.placeIds, ai: r.ai, agentic: r.agentic, toolsUsed: r.toolsUsed || [], lang: r.lang });
       ui.asking = false; if (route().name === 'ask') { render(); scrollLog(); }
     });
   }
