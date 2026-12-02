@@ -107,4 +107,4 @@ k6 run load-test.js            # backend load test (needs the stack running)
 - Integration with hospital OPD token systems (e.g. ORS / e-Hospital)
 
 ## Privacy
-No login and no personal data. The demo keeps everything in the browser's local storage. The AI assistant only receives the question and the model's wait estimates.
+No login or patient identity is required for queue lookup. Demo queue/token state is stored in the browser's local storage. The AI assistant receives the question and a minimal location-level queue snapshot (estimates, forecast windows and data-source labels); it does not receive patient names, diagnoses or phone numbers.
