@@ -26,5 +26,3 @@ jobs:
         run: node tests/engine.test.js
       - name: Test AI assistant
         run: node tests/assistant.test.js
-
-# Workflow also runs on pull requests targeting main.
