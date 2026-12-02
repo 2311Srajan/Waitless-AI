@@ -4,7 +4,7 @@
 
 Waitless keeps its existing queue engine, token flow, staff console, React/Spring Boot/Python services, and Docker Compose setup. The existing browser Ask AI assistant sends a structured, minimal queue snapshot to the current Cloudflare Worker.
 
-Gemini provides the generative layer. The Worker provides the agent loop and four read-only tools:
+Gemini 3.8 Flash is the default generative model for the new Waitless agent (overridable with the existing MODEL Worker variable). Gemini provides the generative layer. The Worker provides the agent loop and four read-only tools:
 
 1. `get_location_status(location_id)`
 2. `compare_waits(city?, category?)`
