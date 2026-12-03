@@ -137,7 +137,7 @@
     var tomDay = (now.day + 1) % 7, dayName = lg === 'hi' ? DAYS_HI[tomDay] : DAYS[tomDay];
     if (lg === 'hinglish') dayName = 'kal (' + DAYS[tomDay] + ')'; else if (lg === 'hi') dayName = 'कल (' + DAYS_HI[tomDay] + ')'; else dayName = 'tomorrow (' + DAYS[tomDay] + ')';
 
-    var ethicsQuestion = /\\b(ethics?|ethical|privacy|consent|bias|fairness|explainability|responsible ai|data safety|data safe|patient data|human oversight)\\b/.test(question.toLowerCase()) ||
+    var ethicsQuestion = /\b(ethics?|ethical|privacy|consent|bias|fairness|explainability|responsible ai|data safety|data safe|patient data|human oversight)\b/.test(question.toLowerCase()) ||
       has(question, ['नैतिकता', 'नैतिक', 'गोपनीयता', 'सहमति', 'पक्षपात', 'निष्पक्षता', 'जवाबदेही', 'डेटा सुरक्षा']);
     if (ethicsQuestion) {
       var ethicsAnswers = {
