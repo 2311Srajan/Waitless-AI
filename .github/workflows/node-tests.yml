@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/agentic-ai-v2
+      - feature/waitless-ai-digital-twin
   pull_request:
     branches:
       - main
@@ -26,3 +27,5 @@ jobs:
         run: node tests/engine.test.js
       - name: Test AI assistant
         run: node tests/assistant.test.js
+      - name: Test Digital Twin simulator
+        run: node tests/digital-twin.test.js

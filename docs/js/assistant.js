@@ -137,6 +137,17 @@
     var tomDay = (now.day + 1) % 7, dayName = lg === 'hi' ? DAYS_HI[tomDay] : DAYS[tomDay];
     if (lg === 'hinglish') dayName = 'kal (' + DAYS[tomDay] + ')'; else if (lg === 'hi') dayName = 'कल (' + DAYS_HI[tomDay] + ')'; else dayName = 'tomorrow (' + DAYS[tomDay] + ')';
 
+    var ethicsQuestion = /\b(ethics?|ethical|privacy|consent|bias|fairness|explainability|responsible ai|data safety|data safe|patient data|human oversight)\b/.test(question.toLowerCase()) ||
+      has(question, ['नैतिकता', 'नैतिक', 'गोपनीयता', 'सहमति', 'पक्षपात', 'निष्पक्षता', 'जवाबदेही', 'डेटा सुरक्षा']);
+    if (ethicsQuestion) {
+      var ethicsAnswers = {
+        en: 'Waitless AI is for operational queue planning, not diagnosis, treatment or clinical triage. Responsible use means collecting the minimum necessary data, clearly labelling simulated versus verified queue data, explaining uncertainty, testing prediction errors for unfair differences across locations and time windows, and keeping patient-impacting changes under authorized human control. The public demo uses simulated queues; browser-local staff updates are not a shared live clinic feed.',
+        hinglish: 'Waitless AI sirf operational queue planning ke liye hai—diagnosis, treatment ya clinical triage ke liye nahi. Responsible use ka matlab hai minimum zaroori data lena, simulated aur verified queue data ko clearly label karna, prediction ki uncertainty batana, locations aur time slots ke across bias test karna, aur patient-impacting changes ke liye authorized staff ki approval rakhna. Public demo simulated queues use karta hai; browser-local staff updates shared live clinic feed nahi hain.',
+        hi: 'Waitless AI केवल कतार प्रबंधन की योजना के लिए है—निदान, उपचार या क्लिनिकल ट्रायेज के लिए नहीं। जिम्मेदार उपयोग में मरीजों की गोपनीयता बचाने के लिए केवल जरूरी डेटा लेना, सिम्युलेटेड और सत्यापित कतार डेटा को स्पष्ट रूप से अलग दिखाना, अनुमान की अनिश्चितता बताना, अलग-अलग स्थानों और समय पर मॉडल की त्रुटियों में पक्षपात जांचना, और मरीजों को प्रभावित करने वाले बदलावों के लिए अधिकृत स्टाफ की मंजूरी रखना शामिल है। सार्वजनिक डेमो सिम्युलेटेड कतारों का उपयोग करता है; ब्राउज़र में किया गया स्टाफ अपडेट साझा लाइव क्लिनिक फीड नहीं है।'
+      };
+      return { answer: ethicsAnswers[lg], placeIds: [], lang: lg, topic: 'responsible-ai' };
+    }
+
     if (intent.places.length) {
       var parts = intent.places.slice(0, 3).map(function (id) {
         var r = byId[id], n = r.l.name;
