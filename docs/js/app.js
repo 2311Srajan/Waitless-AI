@@ -229,7 +229,7 @@
   }
 
   /* ---------------- Ask AI ---------------- */
-  var EXAMPLES = ['AIIMS mein abhi kitna wait hai?', 'पासपोर्ट ऑफिस कब जाऊं?', 'Shortest wait hospital in Indore', 'Kal RTO kab jaun?', 'Bhopal mein sabse kam wait kahan hai?'];
+  var EXAMPLES = ['AIIMS mein abhi kitna wait hai?', 'पासपोर्ट ऑफिस कब जाऊं?', 'Shortest wait hospital in Indore', 'Kal RTO kab jaun?', 'Bhopal mein sabse kam wait kahan hai?', 'How does Waitless AI protect patient privacy?', 'Is it ethical to use AI for hospital queues?'];
   function snapshot() {
     var n = now();
     return { now: n, rows: LOCS.map(function (l) {
@@ -253,7 +253,7 @@
         '<div class="msg-foot"><span class="src-tag ' + (m.ai ? 'ai' : 'off') + '">' + (m.agentic ? '✦ Agentic Gemini · ' + (m.toolsUsed || []).length + ' tools used' : m.ai ? '✦ Gemini AI · grounded in queue estimates' : '⚡ Offline answer · same queue estimates') + '</span>' +
         ('speechSynthesis' in window ? '<button class="link" data-act="speak" data-i="' + i + '">🔊 Listen</button>' : '') + '</div></div>';
     }).join('');
-    var h = '<section class="hero small"><span class="badge">✦ GENERATIVE + AGENTIC AI</span><h1>Ask about any <span>queue</span></h1><p>Ask in Hindi, Hinglish or English. The agent can look up queue status, compare locations, check best visit times and forecast your arrival using the queue model.</p></section>' +
+    var h = '<section class="hero small"><span class="badge">✦ GENERATIVE + AGENTIC AI</span><h1>Ask about any <span>queue</span></h1><p>Ask in Hindi, Hinglish or English. The agent can look up queue status, compare locations, forecast arrival, and explain privacy, fairness, data provenance and human oversight.</p></section>' +
       '<section class="chat panel">' +
       (ui.chat.length ? '<div class="log" id="log">' + log + (ui.asking ? '<div class="msg bot typing"><p><i></i><i></i><i></i></p></div>' : '') + '</div>'
         : '<div class="examples"><p class="muted small">Try one of these:</p>' + EXAMPLES.map(function (q) { return '<button class="chip" data-act="example" data-v="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>') +
