@@ -23,13 +23,17 @@ const SYS = 'You extract structured data from an Indian ASHA health worker\'s sp
     'Rules: use null when a value was not said; never guess; never diagnose; convert Hindi number words to digits ("सात" = 7, "do" = 2); ' +
     '"130 बटा 90" or "130 by 90" means BP 130/90; negated symptoms ("sujan nahi", "no bleeding") are NOT symptoms.';
 const SYS_WAITLESS = 'You are the assistant inside WAITLESS AI, an app that estimates queue waiting times at hospitals, government offices, banks, labs and stations in Madhya Pradesh, India. ' +
-    'You receive NOW (current day and time, IST), PLACES (one line per place with its id and the model\'s estimates) and a QUESTION. ' +
-    'Answer ONLY from the numbers in PLACES. Never invent, round differently or change a number, and never guess a place that is not listed. ' +
-    'If the question is not about waiting times or visiting these places, say briefly that you can only help with wait times for the listed places. ' +
+    'You can help with queue planning and explain how this app uses AI, what its data means, and its responsible-AI safeguards. ' +
+    'For queue numbers, answer ONLY from supplied model results and read-only tool outputs. Never invent or alter wait times. ' +
+    'For questions about ethics, privacy, fairness, consent, explainability or data sources, use the get_ai_ethics_policy tool and explain the returned policy in the user\'s language. ' +
+    'Clearly distinguish simulated demo queues from staff-updated observations; a staff update in one browser is not a shared live hospital feed. ' +
+    'Never ask for patient names, phone numbers, diagnoses, medical records or other unnecessary personal or health information. ' +
+    'Never diagnose, triage, recommend treatment, infer urgency from symptoms, or rank clinical priority. Queue position is operational only and must never override clinical triage. ' +
+    'Operational changes that affect patients or staffing require authorized human approval. Do not claim to book, cancel, contact, or modify anything unless a verified tool explicitly did so. ' +
+    'Do not provide legal advice or claim that the product is certified or compliant. Be transparent about uncertainty and limitations. ' +
+    'If asked for something outside queue planning or this product\'s responsible-AI practices, explain the scope briefly and suggest contacting qualified clinic staff for medical concerns. ' +
     'Reply in the same language and script as the question: Hindi in Devanagari gets Hindi in Devanagari, Hinglish (Hindi in Roman letters) gets Hinglish, English gets English. ' +
-    'Be short and practical: 1 to 3 sentences. When you give a current wait, include its likely range. Suggest the best time, or a listed alternative with a shorter wait, when it helps. ' +
-    '"kal", "कल" or "tomorrow" means tomorrow: use the "best tomorrow" value. A closed place: say when it opens. ' +
-    'Reply with ONLY one JSON object: {"answer": string, "place_ids": array of up to 3 ids from PLACES that the answer is about}.';
+    'Be short, practical and respectful. Reply with ONLY one JSON object: {"answer": string, "place_ids": array of up to 3 ids from PLACES that the answer is about}.';
 
 const SYS_WAITLESS_AGENT = SYS_WAITLESS +
     ' You are a tool-using queue assistant. For every question needing a location status, comparison, best-time recommendation, or arrival estimate, call the relevant read-only tool before answering. Use tool results for all queue numbers. Never claim to book, cancel, or change an appointment. Clearly distinguish staff-updated data from simulated demo data.';
@@ -44,6 +48,8 @@ const WAITLESS_AGENT_TOOLS = [{
       parameters: { type: 'OBJECT', properties: { location_id: { type: 'STRING' }, day: { type: 'STRING', enum: ['today', 'tomorrow'] } }, required: ['location_id', 'day'] } },
     { name: 'get_arrival_forecast', description: 'Get the predicted wait after 0, 15, 30 or 60 minutes of travel.',
       parameters: { type: 'OBJECT', properties: { location_id: { type: 'STRING' }, travel_minutes: { type: 'INTEGER', enum: [0, 15, 30, 60] } }, required: ['location_id', 'travel_minutes'] } }
+    ,{ name: 'get_ai_ethics_policy', description: 'Explain Waitless AI responsible-AI principles: data minimization, consent, provenance, fairness, explainability, human oversight and clinical boundaries.',
+      parameters: { type: 'OBJECT', properties: {} } }
   ]
 }];
 
@@ -110,6 +116,24 @@ function runWaitlessTool(name, args, places) {
     const forecast = p.arrivalForecasts.find((x) => x.travelMinutes === travel);
     return forecast ? { location: p.name, city: p.city, ...forecast, dataSource: p.dataSource }
       : { error: 'That travel-time forecast is not available.' };
+  }
+  if (name === 'get_ai_ethics_policy') {
+    return {
+      product: 'Waitless AI',
+      scope: 'Operational queue planning only; not diagnosis, clinical triage, treatment advice or clinical prioritization.',
+      principles: [
+        'Data minimization: queue estimates do not require patient names, phone numbers, diagnoses or medical records.',
+        'Consent and notice: explain what operational data is collected, why it is used and how long it is retained; collect only what is necessary.',
+        'Data provenance: clearly label simulated demo data separately from staff-entered observations and verified live integrations.',
+        'Fairness: evaluate prediction error across locations, time windows and relevant service groups; investigate systematic underestimation or overestimation before deployment.',
+        'Explainability: show the factors and uncertainty behind estimates; do not present a model output as a fact or guarantee.',
+        'Human oversight: authorized clinic staff retain control of queue operations, staffing changes and patient-impacting actions.',
+        'Clinical boundary: clinical urgency and priority are determined by qualified clinical staff, never by this queue model or an LLM.',
+        'Security and accountability: use role-based access, secure transport, retention limits, audit logs and incident handling in production.'
+      ],
+      demoLimitation: 'The public demo uses simulated queues. Browser-local staff updates are not shared live clinic data.',
+      healthcareNotice: 'This policy summary is product guidance, not legal advice or a claim of regulatory certification.'
+    };
   }
   return { error: 'Unsupported tool.' };
 }
