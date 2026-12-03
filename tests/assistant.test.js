@@ -39,6 +39,19 @@ t('"kal" uses tomorrow\'s best time', () => {
 t('off-topic questions get the help message', () => {
   assert.deepStrictEqual(A.localAnswer('what is the weather', rows, now).placeIds, []);
 });
+
+t('answers responsible-AI questions in English, Hinglish and Hindi', () => {
+  const en = A.localAnswer('What are the ethics and privacy safeguards?', rows, now);
+  const hi = A.localAnswer('रोगी की गोपनीयता और नैतिकता कैसे सुरक्षित है?', rows, now);
+  const hinglish = A.localAnswer('Is patient data safe? AI ethical hai?', rows, now);
+  assert.strictEqual(en.topic, 'responsible-ai');
+  assert.strictEqual(hi.topic, 'responsible-ai');
+  assert.strictEqual(hinglish.topic, 'responsible-ai');
+  assert.ok(en.answer.includes('not diagnosis'));
+  assert.ok(hi.answer.includes('गोपनीय'));
+  assert.ok(hinglish.answer.includes('clinical triage'));
+  assert.deepStrictEqual(en.placeIds, []);
+});
 t('context sent to the AI lists every place and stays under the proxy cap', () => {
   const c = A.buildContext(rows, now);
   L.forEach((l) => assert.ok(c.includes(l.id)));

@@ -51,6 +51,16 @@ The browser retains an offline Hindi/Hinglish/English rule-based fallback. To ac
 
 See [docs/AGENTIC_AI.md](docs/AGENTIC_AI.md) for architecture, tool contracts and a verification checklist.
 
+## Responsible AI and healthcare ethics
+
+The Ask AI assistant can explain Waitless AI's own responsible-AI safeguards in English, Hindi and Hinglish. It has a read-only `get_ai_ethics_policy` tool covering data minimization, consent and notice, provenance, fairness monitoring, explainability, human oversight and clinical boundaries. It can discuss these topics but must not diagnose, triage, recommend treatment or infer clinical urgency.
+
+The offline assistant also has a multilingual ethics response, so basic privacy/fairness/limitations guidance remains available if the AI proxy is unavailable. See [docs/RESPONSIBLE_AI.md](docs/RESPONSIBLE_AI.md) for the product policy.
+
+## Digital Twin operations lab
+
+The new `#/twin` workspace simulates queue scenarios using the existing demand profiles. It compares a baseline with assumptions such as demand changes, additional staffed counters and improved service time, ranks experiment candidates and exports scenario results as JSON. The simulator is read-only: it does not change a real queue, appointment or staffing roster. See [docs/DIGITAL_TWIN.md](docs/DIGITAL_TWIN.md).
+
 ## Live load test
 Open **⚡ Load test** (footer, or the Accuracy tab on mobile). Each virtual user is a Web Worker that sends full prediction requests back-to-back: the 400-run Monte Carlo wait range plus the arrival-time forecast. Users ramp 1 → half → max (hold) → half, like a k6 test. The page shows requests, req/s, p50/p95/p99, slowest request and errors live, checks **p95 < 45 ms**, and exports the results as JSON.
 
