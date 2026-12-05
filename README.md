@@ -100,11 +100,25 @@ curl -X POST http://localhost:8080/api/v1/predict \
 ```
 
 ## Tests
+41 automated tests run in GitHub Actions on every push (Node 20 and Python 3.12):
 ```bash
-node tests/engine.test.js      # 7 tests: rates, open hours, forecast, wait range, best time, accuracy
-node tests/assistant.test.js   # 7 tests: language detection, place matching, grounded answers, ranking, context size
-k6 run load-test.js            # backend load test (needs the stack running)
+node tests/engine.test.js        # 7 tests: rates, open hours, forecast, wait range, best time, accuracy
+node tests/assistant.test.js     # 9 tests: language detection, place matching, grounded answers, ranking, context size
+node tests/digital-twin.test.js  # 8 tests: scenario simulation, staffing and demand changes, strategy ranking, input validation
+node tests/agent.test.mjs        # 12 tests: Gemini tool-calling agent with a scripted model (no API key needed)
+cd ml-service && python -m unittest test_synthetic   # 5 tests: prediction service
+k6 run load-test.js              # backend load test (needs the stack running)
 ```
+
+### What the agent tests check
+The agent in `proxy/worker.js` is tested end to end through the Worker's `fetch` handler, with Gemini replaced by a scripted model:
+- tool results carry the real snapshot numbers, and an unknown location returns an error instead of invented data
+- the tool loop stops after 3 rounds and forces a final JSON answer with tools switched off
+- `place_ids` the model makes up are dropped, and the queue snapshot is sanitised (out-of-range numbers, fake "live" labels) before the model sees it
+- the API key travels only in a request header and never appears in a response, even when Gemini fails
+- other websites are refused and one IP is limited to 20 requests a minute
+
+These tests prove the agent's guardrails and plumbing. They do not measure how well Gemini itself picks tools; that needs a run against the live model.
 
 ## Recent fixes
 - `/api/v1/locations` now returns `currentPeople` and `avgServiceMinutes` (previously missing, so every prediction used 0 people ahead).
@@ -118,3 +132,6 @@ k6 run load-test.js            # backend load test (needs the stack running)
 
 ## Privacy
 No login or patient identity is required for queue lookup. Demo queue/token state is stored in the browser's local storage. The AI assistant receives the question and a minimal location-level queue snapshot (estimates, forecast windows and data-source labels); it does not receive patient names, diagnoses or phone numbers.
+
+## License
+[MIT](LICENSE)

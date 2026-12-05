@@ -1,4 +1,4 @@
-name: Waitless Node Tests
+name: Waitless Tests
 
 on:
   push:
@@ -29,3 +29,20 @@ jobs:
         run: node tests/assistant.test.js
       - name: Test Digital Twin simulator
         run: node tests/digital-twin.test.js
+      - name: Test Gemini agent (scripted model, no API key)
+        run: node tests/agent.test.mjs
+
+  ml-service-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r ml-service/requirements.txt
+      - name: Test prediction service
+        working-directory: ml-service
+        run: python -m unittest test_synthetic -v
