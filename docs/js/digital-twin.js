@@ -7,7 +7,16 @@
   'use strict';
 
   var Engine = window.WaitlessTwinEngine;
+  var RAI = window.WaitlessResponsibleAI;
   var Locations = window.WAITLESS_LOCATIONS || [];
+  var PROPOSALS_KEY = 'waitless.twin.proposals.v1';
+  var constraints = {
+    maxExtraCounters: 2,
+    maxServiceImprovementPct: 15,
+    allowArrivalShift: true,
+    maxLongestFullLoadMinutes: 120
+  };
+  var notice = '';
   var root = document.getElementById('app');
   var STORAGE_KEY = 'waitless.twin.saved.v1';
   var state = {
@@ -19,7 +28,7 @@
   };
   var latest = null;
 
-  if (!Engine || !root || !Locations.length) return;
+  if (!Engine || !RAI || !root || !Locations.length) return;
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -88,6 +97,16 @@
       createdAt: new Date().toISOString(),
       source: snapshotFor(location).source
     };
+    var plan = { arrivalMultiplier: state.arrivalPct / 100, extraCounters: state.extraCounters, serviceImprovementPct: state.serviceImprovementPct };
+    latest.plan = plan;
+    latest.constrained = Engine.planWithConstraints(location, latest.input, constraints);
+    latest.ethics = RAI.scenarioEthicsChecks(location, latest.result, plan, {
+      maxLongestFullLoadMinutes: constraints.maxLongestFullLoadMinutes, dataSource: latest.source });
+    latest.backtest = Engine.backtest(location, latest.input, { runs: 200, seed: 2026 });
+    var appState = window.WaitlessApp && window.WaitlessApp.S;
+    latest.fairness = RAI.fairnessAudit(appState && appState.obs ? appState.obs : [], Locations, {
+      categoryLabel: function (k) { return (window.WAITLESS_CATEGORIES && window.WAITLESS_CATEGORIES[k] && window.WAITLESS_CATEGORIES[k].label) || k; }
+    });
     return latest;
   }
 
@@ -132,10 +151,113 @@
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { return null; }
   }
 
+
+  function loadProposals() {
+    try { return JSON.parse(localStorage.getItem(PROPOSALS_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function saveProposals(list) {
+    try { localStorage.setItem(PROPOSALS_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
+  }
+  var LEVEL_ICON = { pass: '✓', warn: '!', block: '✕' };
+
+  function constrainedMarkup(model) {
+    var r = model.constrained, rec = r.recommended, best = r.bestIgnoringConstraints;
+    var top = rec ? '<div class="twin-recommend-tag">BEST PLAN THAT RESPECTS YOUR LIMITS</div><h2>' + esc(rec.label) + '</h2>' +
+        '<div class="twin-plan-impact">Peak wait <b>' + number(rec.metrics.peakWaitMinutes) + ' min</b> · Longest full-load stretch <b>' + number(rec.metrics.longestFullLoadMinutes) + ' min</b> · Extra staff-hours <b>' + number(rec.metrics.extraStaffHours) + '</b></div>' +
+        (best && best.label !== rec.label ? '<p class="twin-small">Without your limits the model would pick <b>' + esc(best.label) + '</b> (peak wait ' + number(best.metrics.peakWaitMinutes) + ' min). That is what the limits cost.</p>' : '<p class="twin-small">Your limits do not change the best plan.</p>') +
+        '<div class="twin-button-row"><button class="twin-ghost" data-twin-action="apply-plan">Load this plan into the scenario</button></div>'
+      : '<div class="twin-recommend-tag warn">NO PLAN FITS THESE LIMITS</div><h2>Every option breaks a limit</h2><p class="twin-small">Relax a limit, or plan breaks and extra help outside this model.</p>';
+    var rejected = r.rejected.slice(0, 4).map(function (p) {
+      return '<li><b>' + esc(p.label) + '</b><small>' + esc(p.reasons.join('; ')) + '</small></li>';
+    }).join('');
+    return '<section class="twin-planner twin-v3">' +
+      '<div class="twin-section-head"><span>04 / CONSTRAINED PLANNER</span><b>Plan within what is actually possible</b></div>' +
+      '<div class="twin-planner-grid"><div class="twin-constraints">' +
+        '<label>Extra counters that can be staffed <select id="tc-counters">' + [0,1,2,3,4,5].map(function (n) { return '<option' + (n === constraints.maxExtraCounters ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+        '<label>Service speed-up the team believes is possible <select id="tc-service">' + [0,10,15,20,25].map(function (n) { return '<option value="' + n + '"' + (n === constraints.maxServiceImprovementPct ? ' selected' : '') + '>' + n + '%</option>'; }).join('') + '</select></label>' +
+        '<label>Longest stretch staff may work at full load <select id="tc-run">' + [60,90,120,180,240].map(function (n) { return '<option value="' + n + '"' + (n === constraints.maxLongestFullLoadMinutes ? ' selected' : '') + '>' + n + ' min</option>'; }).join('') + '</select></label>' +
+        '<label class="twin-check"><input type="checkbox" id="tc-shift"' + (constraints.allowArrivalShift ? ' checked' : '') + '> Visitors may be asked to come at another time</label>' +
+        '<p class="twin-small">' + r.evaluated + ' combinations tested · ' + r.feasible.length + ' fit your limits</p>' +
+      '</div><div>' + top + (rejected ? '<div class="twin-rejected"><b>Ruled out, and why</b><ul>' + rejected + '</ul></div>' : '') + '</div></div>' +
+    '</section>';
+  }
+
+  function ethicsMarkup(model) {
+    var e = model.ethics;
+    return '<section class="twin-planner twin-v3">' +
+      '<div class="twin-section-head"><span>05 / RESPONSIBLE AI CHECKS</span><b>' + (e.blocked ? 'Blocked: fix before proposing' : e.warnings + ' item(s) to confirm') + '</b></div>' +
+      '<ul class="twin-checks">' + e.checks.map(function (c) {
+        return '<li class="' + c.level + '"><i aria-hidden="true">' + LEVEL_ICON[c.level] + '</i><span><b>' + esc(c.title) + '</b><small>' + esc(c.detail) + '</small></span><em>' + (c.level === 'block' ? 'Blocks' : c.level === 'warn' ? 'Confirm' : 'OK') + '</em></li>';
+      }).join('') + '</ul>' +
+    '</section>';
+  }
+
+  function approvalMarkup(model) {
+    var list = loadProposals();
+    var roleOpts = function (roles) { return roles.map(function (r) { return '<option value="' + r + '">' + r.charAt(0).toUpperCase() + r.slice(1) + '</option>'; }).join(''); };
+    var items = list.slice().reverse().map(function (p) {
+      var decideForm = p.status === 'proposed'
+        ? '<div class="twin-decide"><input placeholder="Approver name" id="ap-name-' + esc(p.id) + '" aria-label="Approver name"><select id="ap-role-' + esc(p.id) + '" aria-label="Approver role">' + roleOpts(RAI.APPROVER_ROLES) + '</select>' +
+          '<input placeholder="' + (p.warnings.length ? 'How will the warnings be handled? (required to approve)' : 'Note (optional)') + '" id="ap-note-' + esc(p.id) + '" aria-label="Decision note">' +
+          '<button class="twin-ghost" data-twin-action="decide" data-id="' + esc(p.id) + '" data-decision="approved">Approve</button><button class="twin-ghost" data-twin-action="decide" data-id="' + esc(p.id) + '" data-decision="rejected">Reject</button></div>'
+        : '';
+      return '<li class="twin-proposal ' + esc(p.status) + '"><div><b>' + esc(p.scenario.label) + '</b> <span class="twin-badge">' + esc(p.status) + '</span><small>' + esc(p.scenario.locationName) + ' · peak wait ' + number(p.scenario.peakWaitMinutes) + ' min</small></div>' +
+        (p.warnings.length ? '<small class="twin-warnlist">To confirm: ' + esc(p.warnings.join(', ')) + '</small>' : '') +
+        '<ol class="twin-audit">' + p.audit.map(function (a) { return '<li>' + esc(new Date(a.at).toLocaleString('en-IN')) + ' · <b>' + esc(a.action) + '</b> by ' + esc(a.by) + ' (' + esc(a.role) + ')' + (a.note ? ': ' + esc(a.note) : '') + '</li>'; }).join('') + '</ol>' +
+        decideForm + '</li>';
+    }).join('');
+    return '<section class="twin-planner twin-v3">' +
+      '<div class="twin-section-head"><span>06 / HUMAN APPROVAL</span><b>A person decides. The twin never acts.</b></div>' +
+      '<p class="twin-small">A proposal needs a second person, a supervisor or manager, to approve it (four-eyes rule). Approving records a decision in this browser only. It does not change any queue, roster or patient record.</p>' +
+      '<div class="twin-propose"><input id="pr-name" placeholder="Your name" aria-label="Your name"><select id="pr-role" aria-label="Your role">' + roleOpts(RAI.ROLES) + '</select><input id="pr-reason" placeholder="Why this change? e.g. Monday OPD rush" aria-label="Reason">' +
+        '<button class="twin-primary" data-twin-action="propose"' + (model.ethics.blocked ? ' disabled title="Fix the blocking check first"' : '') + '>Propose current scenario</button></div>' +
+      (notice ? '<p class="twin-notice-line" role="status">' + esc(notice) + '</p>' : '') +
+      (items ? '<ul class="twin-proposals">' + items + '</ul><div class="twin-button-row"><button class="twin-ghost" data-twin-action="export-audit">Export audit trail ↓</button></div>' : '<p class="twin-small">No proposals yet.</p>') +
+    '</section>';
+  }
+
+  function backtestMarkup(model) {
+    var b = model.backtest, w = 900, h = 180, pad = 22;
+    var max = Math.max(5, Math.max.apply(null, b.band.map(function (p) { return Math.max(p.p90, p.twin); }))) * 1.1;
+    var x = function (i) { return pad + i / Math.max(1, b.band.length - 1) * (w - pad * 2); };
+    var y = function (v) { return h - pad - v / max * (h - pad * 2); };
+    var area = b.band.map(function (p, i) { return x(i).toFixed(1) + ',' + y(p.p90).toFixed(1); })
+      .concat(b.band.slice().reverse().map(function (p, i) { return x(b.band.length - 1 - i).toFixed(1) + ',' + y(p.p10).toFixed(1); })).join(' ');
+    var line = b.band.map(function (p, i) { return x(i).toFixed(1) + ',' + y(p.twin).toFixed(1); }).join(' ');
+    return '<section class="twin-planner twin-v3">' +
+      '<div class="twin-section-head"><span>07 / MODEL BACKTEST</span><b>How much to trust the twin</b></div>' +
+      '<div class="twin-metrics-grid">' +
+        metricCard('Twin vs random runs', number(b.maeMinutes), ' min', 'Average gap from the median of ' + b.runs + ' runs') +
+        metricCard('Bias', (b.biasMinutes > 0 ? '+' : '') + number(b.biasMinutes), ' min', b.biasMinutes < 0 ? 'Twin is slightly optimistic' : 'Twin is slightly cautious') +
+        metricCard('P10–P90 coverage', number(b.bandCoveragePct), '%', 'Target ' + b.targetCoveragePct + '%, checked on runs the band was not built from') +
+        metricCard('Twin inside band', number(b.twinInsideBandPct), '%', 'Of open 15-minute steps') +
+      '</div>' +
+      '<svg class="twin-chart" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Twin wait line inside the P10 to P90 band of random simulations"><polygon points="' + area + '" class="twin-band"></polygon><polyline points="' + line + '" class="twin-line twin-line-scenario"></polyline></svg>' +
+      '<p class="twin-disclaimer">' + esc(b.note) + ' Real accuracy needs recorded arrival and service timestamps.</p>' +
+    '</section>';
+  }
+
+  function fairnessMarkup(model) {
+    var f = model.fairness;
+    var rows = function (list) {
+      return list.map(function (c) {
+        var flags = c.flags.map(function (x) { return '<span class="twin-flag ' + x.id + '">' + esc(x.text) + '</span>'; }).join('');
+        return '<tr><td>' + esc(c.cohort) + '</td><td>' + c.n + '</td><td>' + (c.mae == null ? '—' : number(c.mae)) + '</td><td>' + (c.bias == null ? '—' : (c.bias > 0 ? '+' : '') + number(c.bias)) + '</td><td>' + (c.within10 == null ? '—' : c.within10 + '%') + '</td><td>' + (flags || '<span class="twin-flag ok">No issue found</span>') + '</td></tr>';
+      }).join('');
+    };
+    return '<section class="twin-planner twin-v3">' +
+      '<div class="twin-section-head"><span>08 / FAIRNESS AUDIT</span><b>Is the model worse for some places?</b></div>' +
+      '<p class="twin-small">Prediction error from the Accuracy report, split by type of place and city. Bias below zero means people were told a <b>shorter</b> wait than they faced, the more harmful mistake. ' + esc(f.note) + ' (' + f.simulatedSharePct + '% simulated)</p>' +
+      '<div class="twin-table-wrap"><table class="twin-table"><thead><tr><th>Cohort</th><th>Visits</th><th>MAE (min)</th><th>Bias (min)</th><th>Within ±10</th><th>Flags</th></tr></thead><tbody>' +
+        rows(f.byCategory) + '<tr class="sep"><td colspan="6">By city</td></tr>' + rows(f.byCity) + '</tbody></table></div>' +
+      '<p class="twin-disclaimer">Overall MAE ' + (f.overall.mae == null ? '—' : number(f.overall.mae) + ' min') + ' over ' + f.overall.n + ' visits · Largest gap between cohorts ' + (f.maxMaeGap == null ? '—' : number(f.maxMaeGap) + ' min') + ' · Cohorts under ' + f.settings.minN + ' visits are not judged. No demographic data is collected or used.</p>' +
+    '</section>';
+  }
+
   function render() {
-    if (location.hash.split('/')[1] !== 'twin') return;
+    if (window.location.hash.split('/')[1] !== 'twin') return;
     var model = run();
-    var location = model.location;
+    var place = model.location;
     var base = model.result.baseline;
     var scenario = model.result.scenario;
     var strategies = model.strategies;
@@ -174,7 +296,7 @@
               '<div class="twin-control-foot">Baseline queue: <b>' + number(clock.startingQueue) + '</b> people · Start: <b>' + String(clock.startHour).padStart(2, '0') + ':' + String(clock.startMinute).padStart(2, '0') + ' IST</b></div>' +
             '</aside>' +
             '<div class="twin-results">' +
-              '<div class="twin-section-head"><span>02 / SIMULATION OUTPUT</span><b>' + esc(location.name) + '</b></div>' +
+              '<div class="twin-section-head"><span>02 / SIMULATION OUTPUT</span><b>' + esc(place.name) + '</b></div>' +
               '<div class="twin-two-col">' +
                 '<section class="twin-result-card"><div class="twin-card-label">BASELINE · NO CHANGE</div><div class="twin-result-number">' + number(base.metrics.peakWaitMinutes) + '<small>min peak wait</small></div><div class="twin-card-foot">Peak queue ' + number(base.metrics.peakQueue) + ' · End queue ' + number(base.metrics.endingQueue) + '</div></section>' +
                 '<section class="twin-result-card proposed"><div class="twin-card-label">YOUR SCENARIO</div><div class="twin-result-number">' + number(scenario.metrics.peakWaitMinutes) + '<small>min peak wait</small></div><div class="twin-card-foot">Peak queue ' + number(scenario.metrics.peakQueue) + ' · End queue ' + number(scenario.metrics.endingQueue) + '</div></section>' +
@@ -188,6 +310,8 @@
                 metricCard('Patients arriving', number(scenario.metrics.arrivals), '', 'Expected arrivals under this demand assumption') +
                 metricCard('Peak wait reduction', number(impact.peakWaitMinutesSaved), ' min', number(impact.peakWaitReductionPct) + '% vs baseline') +
                 metricCard('Congestion time', number(scenario.metrics.congestedMinutes), ' min', 'Time with modeled queue wait above 30 minutes') +
+                metricCard('Longest full-load stretch', number(scenario.metrics.longestFullLoadMinutes), ' min', 'Every counter busy with no slack') +
+                metricCard('Extra staff-hours', number(scenario.metrics.extraStaffHours), '', 'Needed for the added counters') +
               '</div>' +
             '</div>' +
           '</section>' +
@@ -199,6 +323,7 @@
               }).join('') + '</div></div>' +
             '<p class="twin-disclaimer">Ranking uses a transparent heuristic combining peak wait, ending queue and congestion duration. It is an experiment shortlist, not a clinical recommendation or a guarantee that staffing or arrival changes are feasible.</p>' +
           '</section>' +
+          constrainedMarkup(model) + ethicsMarkup(model) + approvalMarkup(model) + backtestMarkup(model) + fairnessMarkup(model) +
           '<section class="twin-actions"><div><b>Keep the experiment</b><p>Save the current assumptions in this browser or export the results as JSON for review.</p></div><div class="twin-button-row"><button class="twin-ghost" data-twin-action="save">Save scenario</button><button class="twin-ghost" data-twin-action="export">Export JSON ↓</button></div></section>' +
           (saved ? '<div class="twin-saved">Saved scenario found: <b>' + esc(saved.locationName || 'Previous scenario') + '</b> · ' + esc(new Date(saved.createdAt).toLocaleString()) + '</div>' : '') +
           '<footer class="twin-footer"><span>WAITLESS AI · DIGITAL TWIN</span><span>Read-only simulation · No real queue mutations</span></footer>' +
@@ -206,6 +331,7 @@
       '</div>';
 
     latest = model;
+    notice = '';
   }
 
   function readControls() {
@@ -268,7 +394,20 @@
     }
   });
 
+  function valueOf(id) { var el = document.getElementById(id); return el ? el.value : ''; }
+  function restore(id, v) { var el = document.getElementById(id); if (el) el.value = v; }
+
   document.addEventListener('change', function (event) {
+    var t = event.target;
+    if (t && /^tc-/.test(t.id)) {
+      if (t.id === 'tc-counters') constraints.maxExtraCounters = Number(t.value);
+      if (t.id === 'tc-service') constraints.maxServiceImprovementPct = Number(t.value);
+      if (t.id === 'tc-run') constraints.maxLongestFullLoadMinutes = Number(t.value);
+      if (t.id === 'tc-shift') constraints.allowArrivalShift = t.checked;
+      readControls();
+      render();
+      return;
+    }
     if (event.target && event.target.id === 'twin-location') {
       state.locationId = event.target.value;
       render();
@@ -302,6 +441,46 @@
       }
     } else if (action === 'export') {
       downloadJson();
+    } else if (action === 'apply-plan' && latest && latest.constrained.recommended) {
+      var p = latest.constrained.recommended.plan;
+      state.arrivalPct = Math.round(p.arrivalMultiplier * 100);
+      state.extraCounters = p.extraCounters;
+      state.serviceImprovementPct = p.serviceImprovementPct;
+      render();
+      var top = document.querySelector('.twin-workspace'); if (top) top.scrollIntoView({ behavior: 'smooth' });
+    } else if (action === 'propose') {
+      readControls();
+      var model = run();
+      try {
+        var proposal = RAI.createProposal({
+          label: (function () {
+            var parts = [];
+            if (state.extraCounters) parts.push('+' + state.extraCounters + ' counter(s)');
+            if (state.serviceImprovementPct) parts.push('service ' + state.serviceImprovementPct + '% faster');
+            if (state.arrivalPct !== 100) parts.push('demand ' + state.arrivalPct + '%');
+            return parts.join(' · ') || 'No operational change';
+          })(),
+          locationId: model.location.id, locationName: model.location.name,
+          input: model.input, peakWaitMinutes: model.result.scenario.metrics.peakWaitMinutes, dataSource: model.source
+        }, model.ethics, { name: valueOf('pr-name'), role: valueOf('pr-role') }, valueOf('pr-reason'));
+        var list = loadProposals(); list.push(proposal);
+        render(); notice = saveProposals(list) ? 'Proposal recorded. A supervisor or manager must now decide.' : 'Could not save in this browser.';
+        render();
+      } catch (err) { render(); notice = err.message; render(); }
+    } else if (action === 'decide') {
+      var id = button.getAttribute('data-id');
+      var all = loadProposals();
+      var idx = all.findIndex(function (x) { return x.id === id; });
+      if (idx < 0) return;
+      try {
+        all[idx] = RAI.decide(all[idx], { name: valueOf('ap-name-' + id), role: valueOf('ap-role-' + id) }, button.getAttribute('data-decision'), valueOf('ap-note-' + id));
+        saveProposals(all); render(); notice = 'Decision recorded in the audit trail.'; render();
+      } catch (err) { notice = err.message; var keep = { n: valueOf('ap-name-' + id), note: valueOf('ap-note-' + id) }; render(); restore('ap-name-' + id, keep.n); restore('ap-note-' + id, keep.note); }
+    } else if (action === 'export-audit') {
+      var blob = new Blob([JSON.stringify({ product: 'Waitless AI Digital Twin', exportedAt: new Date().toISOString(), proposals: loadProposals(),
+        note: 'Decisions recorded in one browser. Approval does not change any queue, roster or patient record.' }, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'waitless-twin-audit-trail.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
     }
   });
 
@@ -338,6 +517,18 @@
       .twin-metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}.twin-metric{padding:16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#101827;min-width:0}.twin-metric>span{font-size:10px;color:#95a3bb}.twin-metric strong{display:block;font-size:25px;color:#f6f8ff;margin:8px 0 3px}.twin-metric strong small{font-size:11px;color:#6edbcb;margin-left:4px}.twin-metric p{font-size:10px;color:#7989a4;line-height:1.5;margin:0}
       .twin-planner{padding:23px;margin-top:20px}.twin-planner-grid{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:24px}.twin-recommend-tag{font-size:9px;letter-spacing:.15em;color:#6edbcb;font-weight:850}.twin-planner h2{font-size:25px;margin:10px 0}.twin-planner p{font-size:12px;color:#9aa8bf;line-height:1.6}.twin-plan-impact{font-size:11px;color:#b8c3d6;margin-top:17px}.twin-plan-impact b{color:#fff}.twin-strategy-list{display:grid;gap:8px}.twin-strategy{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#101827}.twin-strategy.winner{border-color:rgba(85,218,199,.35);background:rgba(40,111,108,.15)}.twin-strategy .rank{color:#6b7a96;font-size:10px;font-weight:800}.twin-strategy>span:nth-child(2){flex:1;min-width:0;display:grid;gap:3px}.twin-strategy b{font-size:11px;color:#e7ecf8}.twin-strategy small{font-size:10px;color:#8898b0}.twin-strategy strong{font-size:11px;color:#68ddca}.twin-disclaimer{border-top:1px solid rgba(255,255,255,.08);padding-top:13px;margin-bottom:0!important;font-size:10px!important;color:#74839e!important}
       .twin-actions{padding:18px 22px;margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:16px}.twin-actions>div:first-child b{font-size:13px}.twin-actions p{color:#8796b0;font-size:10px;margin:5px 0 0}.twin-actions .twin-button-row{margin:0}.twin-saved{color:#7e90ad;font-size:10px;margin-top:12px}.twin-saved b{color:#6edbcb}.twin-footer{display:flex;justify-content:space-between;gap:15px;padding:27px 0 10px;color:#667590;font-size:9px;letter-spacing:.08em}
+      .twin-v3 .twin-small{font-size:12px;color:#9aa8bf;line-height:1.6}.twin-v3 .twin-small b{color:#e7ecf8}
+      .twin-constraints{display:grid;gap:12px;align-content:start}.twin-constraints label{display:grid;gap:6px;font-size:12px;color:#dfe6f5}.twin-constraints select,.twin-propose input,.twin-propose select,.twin-decide input,.twin-decide select{border:1px solid rgba(255,255,255,.12);background:#101a2b;color:#f4f6ff;border-radius:10px;padding:10px;font:inherit;font-size:12px}
+      .twin-check{display:flex!important;align-items:center;gap:8px!important}.twin-recommend-tag.warn{color:#ffb86b}
+      .twin-rejected{margin-top:14px;border-top:1px solid rgba(255,255,255,.08);padding-top:12px}.twin-rejected b{font-size:12px}.twin-rejected ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.twin-rejected li{display:grid;gap:2px;font-size:11px;color:#dfe6f5}.twin-rejected small{color:#ff9f9f;font-size:11px}
+      .twin-checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}.twin-checks li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#101827;border:1px solid rgba(255,255,255,.08)}.twin-checks i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:12px}.twin-checks li.pass i{background:rgba(85,218,199,.18);color:#55dac7}.twin-checks li.warn i{background:rgba(255,184,107,.18);color:#ffb86b}.twin-checks li.block{border-color:rgba(255,107,107,.5)}.twin-checks li.block i{background:rgba(255,107,107,.2);color:#ff6b6b}.twin-checks span{flex:1;display:grid;gap:3px}.twin-checks b{font-size:12px}.twin-checks small{font-size:11px;color:#9aa8bf;line-height:1.5}.twin-checks em{font-style:normal;font-size:10px;letter-spacing:.1em;color:#8796b0;text-transform:uppercase}
+      .twin-propose,.twin-decide{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.twin-propose input,.twin-decide input{flex:1;min-width:150px}.twin-primary:disabled{opacity:.45;cursor:not-allowed}
+      .twin-notice-line{font-size:12px;color:#ffd18a;margin:10px 0 0}.twin-proposals{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}.twin-proposal{padding:14px;border-radius:12px;background:#101827;border:1px solid rgba(255,255,255,.08);display:grid;gap:6px}.twin-proposal>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.twin-proposal>div small{width:100%;font-size:11px;color:#8796b0}.twin-proposal b{font-size:12px}
+      .twin-badge{font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#202b40;color:#d9e1f3}.twin-proposal.approved .twin-badge{background:rgba(85,218,199,.2);color:#55dac7}.twin-proposal.rejected .twin-badge{background:rgba(255,107,107,.2);color:#ff8f8f}
+      .twin-warnlist{font-size:11px;color:#ffb86b}.twin-audit{margin:0;padding-left:18px;font-size:11px;color:#9aa8bf;display:grid;gap:3px}.twin-audit b{color:#dfe6f5}
+      .twin-band{fill:rgba(139,131,255,.22);stroke:none}
+      .twin-table-wrap{overflow-x:auto}.twin-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.twin-table th,.twin-table td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}.twin-table th{font-size:10px;letter-spacing:.1em;color:#8796b0;text-transform:uppercase}.twin-table tr.sep td{font-size:10px;letter-spacing:.12em;color:#65dcca;text-transform:uppercase;padding-top:16px}
+      .twin-flag{display:inline-block;font-size:10px;padding:3px 8px;border-radius:999px;margin:0 4px 4px 0;background:#202b40;color:#c7d0e3}.twin-flag.underestimates,.twin-flag.higher-error{background:rgba(255,107,107,.18);color:#ff9f9f}.twin-flag.overestimates{background:rgba(255,184,107,.18);color:#ffc98f}.twin-flag.ok{background:rgba(85,218,199,.14);color:#7fe4d4}
       @media(max-width:980px){.twin-workspace{grid-template-columns:1fr}.twin-controls{position:static}.twin-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:680px){.twin-header{align-items:flex-start;flex-wrap:wrap}.twin-nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap}.twin-status{margin-left:auto}.twin-two-col,.twin-planner-grid{grid-template-columns:1fr}.twin-actions{align-items:flex-start;flex-direction:column}.twin-actions .twin-button-row{width:100%}.twin-footer{flex-direction:column}.twin-legend{font-size:9px}.twin-hero{padding-top:18px}.twin-notice span{min-width:100%}}
     `;

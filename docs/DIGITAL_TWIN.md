@@ -14,6 +14,13 @@ The first increment supports:
 - A transparent heuristic ranking of four experiment candidates: baseline, one extra counter, staggered arrivals and service-flow improvement.
 - Browser-local save and JSON export.
 
+## New in 3.0
+
+- **Staff workload metrics.** Every simulation reports the longest stretch with every counter busy and no slack (`longestFullLoadMinutes`), total full-load minutes, and the staff-hours the plan needs.
+- **Constrained planner** (`planWithConstraints`). Tests 90 combinations of extra counters (0–5), faster service (0–25%) and arrival shifting (0–15%), keeps only plans that respect the team's real limits, and ranks them. Limits: counters that can actually be staffed, the speed-up the team believes is achievable, whether visitors may be asked to come later, and the longest full-load stretch staff may work (default 120 min). Every rejected plan lists why, and the page shows what the limits cost compared with the unconstrained best plan.
+- **Backtest** (`backtest`). Runs the scenario 200 times with random (Poisson) arrivals and completions, then reports the twin's average gap from the median run, its bias, and whether the P10–P90 band holds on runs it was not built from. This is a self-consistency check of the model, not validation on real clinic data.
+- **Responsible AI checks, human approval and a fairness audit**, described in [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md).
+
 ## Model
 
 At each 15-minute step:
@@ -51,6 +58,7 @@ Open http://localhost:8080/#/twin.
 Run:
 
     node tests/digital-twin.test.js
+    node tests/responsible-ai.test.js
     node tests/engine.test.js
     node tests/assistant.test.js
 
@@ -58,7 +66,7 @@ Run:
 
 1. Persist staff-updated queue state in authenticated backend APIs with clinic/role boundaries.
 2. Ingest verified arrival, service-start and service-complete timestamps.
-3. Backtest the simulator and publish MAE, bias and interval coverage by location and time window.
-4. Add scenario constraints such as staff availability, counter opening cost and maximum safe workload.
+3. Backtest the simulator on real timestamps and publish MAE, bias and interval coverage by location and time window (3.0 backtests the model against itself only).
+4. Done in 3.0: staff availability, staff-hour cost and a maximum safe workload. Still to add: shift patterns and break schedules.
 5. Expose a read-only scenario tool to the existing AI assistant so it can explain what-if results without being allowed to apply the plan.
-6. Add audit-approved workflows for any future operational change; do not let an LLM directly change clinical priority or patient data.
+6. 3.0 adds a browser-local approval workflow with a four-eyes rule and audit trail. A real deployment needs authenticated users and a server-side, tamper-evident log. An LLM must never change clinical priority or patient data.

@@ -29,6 +29,8 @@ jobs:
         run: node tests/assistant.test.js
       - name: Test Digital Twin simulator
         run: node tests/digital-twin.test.js
+      - name: Test Responsible AI toolkit
+        run: node tests/responsible-ai.test.js
       - name: Test Gemini agent (scripted model, no API key)
         run: node tests/agent.test.mjs
 

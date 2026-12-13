@@ -1,9 +1,9 @@
-var CACHE = 'waitless-v7';
+var CACHE = 'waitless-v8';
 var ASSETS = [
   './', './index.html', './css/app.css?v=7',
   './js/engine.js?v=7', './js/data.js?v=7', './js/config.js?v=7',
   './js/assistant.js?v=7', './js/app.js?v=7',
-  './js/digital-twin-engine.js?v=1', './js/digital-twin.js?v=1',
+  './js/digital-twin-engine.js?v=2', './js/responsible-ai.js?v=1', './js/digital-twin.js?v=2',
   './js/loadworker.js?v=6', './manifest.webmanifest', './icon.svg'
 ];
 self.addEventListener('install', function (e) {

@@ -57,6 +57,21 @@ The Ask AI assistant can explain Waitless AI's own responsible-AI safeguards in 
 
 The offline assistant also has a multilingual ethics response, so basic privacy/fairness/limitations guidance remains available if the AI proxy is unavailable. See [docs/RESPONSIBLE_AI.md](docs/RESPONSIBLE_AI.md) for the product policy.
 
+## Waitless AI 3.0: Digital Twin + Responsible AI
+
+| Feature | What it does |
+|---|---|
+| Staff workload in every simulation | Longest stretch with every counter busy and no slack, plus staff-hours needed |
+| Constrained planner | Tests 90 plans and keeps only those within real limits: staff available, achievable speed-up, whether visitors may be asked to come later, and a safe workload. Rejected plans list why |
+| Backtest | 200 random runs of the same scenario: twin vs median gap, bias, and P10–P90 coverage on held-out runs. A self-consistency check, not real-world validation |
+| Responsible AI checks | Scenario guardrails; an unsafe staff workload blocks the proposal |
+| Human approval | Four-eyes rule: a supervisor or manager other than the proposer decides; warnings need a note; exportable audit trail. Nothing is changed automatically |
+| Fairness audit | Error by type of place and city, flags cohorts told shorter waits than they face, ignores cohorts too small to judge, uses no demographic data |
+
+Tests: `node tests/digital-twin.test.js` (12) and `node tests/responsible-ai.test.js` (8). See [docs/DIGITAL_TWIN.md](docs/DIGITAL_TWIN.md) and [docs/RESPONSIBLE_AI.md](docs/RESPONSIBLE_AI.md).
+
+3.0 also fixes a bug that stopped the Digital Twin page from opening (a local variable hid `window.location`).
+
 ## Digital Twin operations lab
 
 The new `#/twin` workspace simulates queue scenarios using the existing demand profiles. It compares a baseline with assumptions such as demand changes, additional staffed counters and improved service time, ranks experiment candidates and exports scenario results as JSON. The simulator is read-only: it does not change a real queue, appointment or staffing roster. See [docs/DIGITAL_TWIN.md](docs/DIGITAL_TWIN.md).
