@@ -46,6 +46,27 @@ Require authenticated, role-based human approval for patient-impacting actions, 
 
 A production release needs encryption in transit and at rest, secret management, role-based access, tenant isolation, audit logs, rate limits, retention controls, incident response and a process for users/staff to report errors.
 
+## How 3.0 puts these principles into the product
+
+These run in the Digital Twin page (`#/twin`) and are implemented in `docs/js/responsible-ai.js`, with tests in `tests/responsible-ai.test.js`.
+
+### Scenario guardrails
+Before a scenario can be proposed, it is checked:
+| Check | Result |
+|---|---|
+| Clinical boundary | Always shown: the twin cannot change triage, priority or records |
+| Staff workload | **Blocks** the proposal if staff would work longer than the limit at full load with no slack; warns near the limit |
+| Arrival shifting | Warns. At hospitals: only for non-urgent visits, never defer urgent symptoms, nobody is messaged automatically |
+| Extra counters | Warns: confirm trained staff are available without overloading another shift |
+| Faster service | Warns: an assumption; faster must not mean rushed |
+| Data provenance | Warns when inputs are simulated rather than staff-entered |
+
+### Human approval with a four-eyes rule
+A proposal needs a name, a role and a reason. Only a supervisor or manager can decide, never the person who proposed it. Approving a scenario that has warnings requires a note on how they will be handled. Every step is written to an audit trail that can be exported as JSON. Approval records a decision only: nothing in the queue, roster or patient records changes. In the demo the log lives in one browser; a real deployment needs authenticated users and a server-side, tamper-evident log.
+
+### Fairness audit
+Prediction error from the Accuracy report is split by type of place and by city: MAE, bias and share within ±10 minutes. Cohorts are flagged when their error is more than 5 minutes above average, or when they are systematically told a shorter wait than they face (the more harmful error, because people plan around it). Cohorts with fewer than 20 visits are marked as too small to judge instead of being called unfair. No demographic data is collected or used. While most observations are simulated, the page says so and the audit is a demonstration of the method.
+
 ## What the AI assistant may discuss
 
 The assistant may explain:
