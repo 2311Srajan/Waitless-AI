@@ -115,11 +115,12 @@ curl -X POST http://localhost:8080/api/v1/predict \
 ```
 
 ## Tests
-41 automated tests run in GitHub Actions on every push (Node 20 and Python 3.12):
+53 automated tests run in GitHub Actions on every push (Node 20 and Python 3.12):
 ```bash
 node tests/engine.test.js        # 7 tests: rates, open hours, forecast, wait range, best time, accuracy
 node tests/assistant.test.js     # 9 tests: language detection, place matching, grounded answers, ranking, context size
-node tests/digital-twin.test.js  # 8 tests: scenario simulation, staffing and demand changes, strategy ranking, input validation
+node tests/digital-twin.test.js  # 12 tests: scenario simulation, staffing and demand changes, constrained planner, backtest, input validation
+node tests/responsible-ai.test.js # 8 tests: scenario guardrails, proposals, four-eyes approval
 node tests/agent.test.mjs        # 12 tests: Gemini tool-calling agent with a scripted model (no API key needed)
 cd ml-service && python -m unittest test_synthetic   # 5 tests: prediction service
 k6 run load-test.js              # backend load test (needs the stack running)
