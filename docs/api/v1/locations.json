@@ -1,0 +1,92 @@
+[
+  {
+    "id": "aiims-bhopal",
+    "name": "AIIMS Bhopal, OPD Registration",
+    "category": "Hospital",
+    "city": "Bhopal",
+    "currentPeople": 62,
+    "avgServiceMinutes": 4,
+    "counters": 8
+  },
+  {
+    "id": "hamidia-bhopal",
+    "name": "Hamidia Hospital, OPD Registration",
+    "category": "Hospital",
+    "city": "Bhopal",
+    "currentPeople": 60,
+    "avgServiceMinutes": 4.5,
+    "counters": 7
+  },
+  {
+    "id": "my-indore",
+    "name": "MY Hospital, OPD Registration",
+    "category": "Hospital",
+    "city": "Indore",
+    "currentPeople": 80,
+    "avgServiceMinutes": 4,
+    "counters": 9
+  },
+  {
+    "id": "dh-rewa",
+    "name": "District Hospital, OPD",
+    "category": "Hospital",
+    "city": "Rewa",
+    "currentPeople": 35,
+    "avgServiceMinutes": 5,
+    "counters": 4
+  },
+  {
+    "id": "psk-bhopal",
+    "name": "Passport Seva Kendra, Document verification",
+    "category": "Government",
+    "city": "Bhopal",
+    "currentPeople": 37,
+    "avgServiceMinutes": 12,
+    "counters": 10
+  },
+  {
+    "id": "rto-indore",
+    "name": "RTO, Driving licence counter",
+    "category": "Government",
+    "city": "Indore",
+    "currentPeople": 34,
+    "avgServiceMinutes": 8,
+    "counters": 5
+  },
+  {
+    "id": "aadhaar-indore",
+    "name": "Aadhaar Seva Kendra, Enrolment & update",
+    "category": "Government",
+    "city": "Indore",
+    "currentPeople": 32,
+    "avgServiceMinutes": 12,
+    "counters": 5
+  },
+  {
+    "id": "bank-bhopal",
+    "name": "Bank branch, MP Nagar, Cash & passbook",
+    "category": "Bank",
+    "city": "Bhopal",
+    "currentPeople": 30,
+    "avgServiceMinutes": 6,
+    "counters": 4
+  },
+  {
+    "id": "lab-indore",
+    "name": "City Diagnostic Lab, Sample collection",
+    "category": "Lab",
+    "city": "Indore",
+    "currentPeople": 0,
+    "avgServiceMinutes": 5,
+    "counters": 3
+  },
+  {
+    "id": "rly-bhopal",
+    "name": "Bhopal Junction, Reservation counter",
+    "category": "Transport",
+    "city": "Bhopal",
+    "currentPeople": 7,
+    "avgServiceMinutes": 5,
+    "counters": 4
+  }
+]
