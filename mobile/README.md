@@ -25,7 +25,7 @@ See how long the queue is before you go.
 ```bash
 flutter pub get
 flutter run
-flutter test        # 14 tests
+flutter test        # 15 tests
 ```
 
 By default the app reads `docs/api/v1/locations.json` from GitHub Pages. To use the Spring Boot backend from an Android emulator (debug build):
