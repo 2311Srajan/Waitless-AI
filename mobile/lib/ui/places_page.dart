@@ -16,6 +16,7 @@ class PlacesPage extends StatefulWidget {
 class _PlacesPageState extends State<PlacesPage> {
   final _search = TextEditingController();
   String? _category;
+  bool _shortestFirst = false;
 
   @override
   void dispose() {
@@ -71,6 +72,10 @@ class _PlacesPageState extends State<PlacesPage> {
     final categories = {for (final p in state.places) p.category};
     final shown =
         filterPlaces(state.places, query: _search.text, category: _category);
+    if (_shortestFirst) {
+      // filterPlaces returns a new list, so the cubit's list keeps its order.
+      shown.sort((a, b) => a.waitMinutes.compareTo(b.waitMinutes));
+    }
     return Column(children: [
       if (state.refreshFailure case final failure?)
         RefreshFailedBar(failure: failure, onRetry: cubit.load),
@@ -103,6 +108,14 @@ class _PlacesPageState extends State<PlacesPage> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilterChip(
+              label: const Text('Shortest wait'),
+              selected: _shortestFirst,
+              onSelected: (on) => setState(() => _shortestFirst = on),
+            ),
+          ),
           for (final c in categories)
             Padding(
               padding: const EdgeInsets.only(right: 8),

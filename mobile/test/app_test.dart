@@ -135,6 +135,23 @@ void main() {
     expect(tester.testTextInput.isVisible, isFalse);
   });
 
+  testWidgets('shortest wait sorts the list, and turning it off undoes it',
+      (tester) async {
+    await tester.pumpWidget(WaitlessApp(api: api));
+    api.succeed(twoPlaces.reversed.toList());
+    await tester.pumpAndSettle();
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top('RTO'), lessThan(top('AIIMS')));
+
+    await tester.tap(find.text('Shortest wait'));
+    await tester.pumpAndSettle();
+    expect(top('AIIMS'), lessThan(top('RTO')));
+
+    await tester.tap(find.text('Shortest wait'));
+    await tester.pumpAndSettle();
+    expect(top('RTO'), lessThan(top('AIIMS')));
+  });
+
   test('loads started together send one request', () async {
     final cubit = PlacesCubit(api);
     final both = Future.wait([cubit.load(), cubit.load()]);
