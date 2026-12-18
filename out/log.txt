@@ -1,0 +1,141 @@
+Recreating project ....
+  ios/Runner.xcworkspace/contents.xcworkspacedata (created)
+  ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist (created)
+  ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings (created)
+  ios/RunnerTests/RunnerTests.swift (created)
+  ios/Runner/Info.plist (created)
+  ios/Runner/Runner-Bridging-Header.h (created)
+  ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png (created)
+  ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md (created)
+  ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json (created)
+  ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png (created)
+  ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png (created)
+  ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png (created)
+  ios/Runner/Base.lproj/LaunchScreen.storyboard (created)
+  ios/Runner/Base.lproj/Main.storyboard (created)
+  ios/Runner/AppDelegate.swift (created)
+  ios/Runner/SceneDelegate.swift (created)
+  ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata (created)
+  ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist (created)
+  ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings (created)
+  ios/Runner.xcodeproj/project.pbxproj (created)
+  ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme (created)
+  ios/Flutter/Debug.xcconfig (created)
+  ios/Flutter/Release.xcconfig (created)
+  ios/Flutter/AppFrameworkInfo.plist (created)
+  ios/.gitignore (created)
+  waitless.iml (created)
+  .idea/runConfigurations/main_dart.xml (created)
+  .idea/libraries/Dart_SDK.xml (created)
+  .idea/libraries/KotlinJavaRuntime.xml (created)
+  .idea/modules.xml (created)
+  .idea/workspace.xml (created)
+  test/widget_test.dart (created)
+Got dependencies.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Wrote 47 files.
+
+All done!
+You can find general documentation for Flutter at: https://docs.flutter.dev/
+Detailed API documentation is available at: https://api.flutter.dev/
+If you prefer video documentation, consider: https://www.youtube.com/c/flutterdev
+
+In order to run your application, type:
+
+  $ flutter run
+
+Your application code is in ./lib/main.dart.
+
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png
+/Users/runner/work/Waitless-AI/Waitless-AI/mobile/store/icon-1024.png
+  /Users/runner/work/Waitless-AI/Waitless-AI/mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png
+Analyzing mobile...                                             
+No issues found! (ran in 6.5s)
+ANALYZE=0
+
+::group::✅ Passing tests
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/data_test.dart: wait shares the queue between counters
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/data_test.dart: an empty queue has no wait, and the range never goes below zero
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/data_test.dart: crowd limits
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/data_test.dart: filter matches name or city, ignoring case and spaces
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/data_test.dart: reads the Spring Boot shape, which has no counters field
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/data_test.dart: each kind of failure is told apart
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/app_test.dart: shows loading, then the places
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/app_test.dart: a failed first load can be retried
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/app_test.dart: an empty reply gets its own message
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/app_test.dart: a search with no match can be cleared
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/app_test.dart: a failed refresh keeps the old list and says so
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/app_test.dart: opens a place, and fits large text on a small phone
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/app_test.dart: the keyboard stays closed after opening a search result
+✅ /Users/runner/work/Waitless-AI/Waitless-AI/mobile/test/app_test.dart: loads started together send one request
+::endgroup::
+
+🎉 14 tests passed.
+TEST=0
+Warning: Building for device with codesigning disabled. You will have to manually codesign before deploying to device.
+Building com.srajan.waitless for device (ios-release)...
+Running Xcode build...                                          
+Xcode build done.                                           76.2s
+✓ Built build/ios/iphoneos/Runner.app (17.5MB)
+IOS=0
+Running Gradle task 'bundleRelease'...                          
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 3212 bytes (99.8% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Running Gradle task 'bundleRelease'...                            276.4s
+✓ Built build/app/outputs/bundle/release/app-release.aab (48.7MB)
+AAB=0
+build/app/outputs/bundle/release:
+total 96736
+drwxr-xr-x  3 runner  staff        96 Dec 18 04:04 .
+drwxr-xr-x  3 runner  staff        96 Dec 18 04:04 ..
+-rw-r--r--  1 runner  staff  48666160 Dec 18 04:04 app-release.aab
+
+build/ios/iphoneos:
+total 0
+drwxr-xr-x   3 runner  staff   96 Dec 18 03:59 .
+drwxr-xr-x   6 runner  staff  192 Dec 18 03:59 ..
+drwxr-xr-x  11 runner  staff  352 Dec 18 03:59 Runner.app
+ M .metadata
+ M analysis_options.yaml
+?? ios/
