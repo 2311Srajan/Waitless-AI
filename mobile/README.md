@@ -1,4 +1,6 @@
-# Waitless for Android (Flutter)
+# Waitless for Android and iPhone (Flutter)
+
+<img src="store/icon-512.png" width="96" alt="Waitless app icon: a glossy white W with a green dot">
 
 See how long the queue is before you go.
 
@@ -49,6 +51,8 @@ flutter run --dart-define=API_URL=http://10.0.2.2:8080/api/v1/locations
 
 - The Spring Boot API does not send the number of open counters, so the app assumes one and its waits look long.
 - Nothing is saved on the phone. Opening the app offline shows the error screen.
-- The release build is signed with the debug key, so it is not ready for the Play Store.
+- The app is not in any store. It shows sample numbers next to real place names, so it needs real queue data first.
+- Release builds use the debug key until you add `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). That file and the key are never committed.
+- The iPhone project builds, but it has not been tried on an iPhone.
 
 Built with Claude Code.
