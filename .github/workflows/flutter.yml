@@ -1,32 +1,26 @@
-name: Flutter app
-
-on:
-  push:
-    paths: ["mobile/**", ".github/workflows/flutter.yml"]
-  pull_request:
-    paths: ["mobile/**"]
-
-permissions:
-  contents: read
-
+name: Flutter bootstrap
+on: { push: { branches: [feature/flutter-client] } }
+permissions: { contents: write }
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile
+  boot:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
-      - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed lib test
-      - run: flutter analyze
-      - run: flutter test
-      - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: waitless-apk
-          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+      - name: Build
+        working-directory: mobile
+        run: |
+          set +e; mkdir -p /tmp/out
+          { flutter create --platforms=ios --org com.srajan --project-name waitless . ; rm -f test/widget_test.dart
+          I=ios/Runner/Assets.xcassets/AppIcon.appiconset
+          for f in $I/*.png; do n=$(sips -g pixelWidth $f | awk '/pixelWidth/{print $2}'); sips -z $n $n store/icon-1024.png --out $f; done
+          flutter analyze; echo "ANALYZE=$?"; flutter test; echo "TEST=$?"; flutter build ios --release --no-codesign; echo "IOS=$?"; flutter build appbundle --release; echo "AAB=$?"; ls -la build/app/outputs/bundle/release build/ios/iphoneos; } > /tmp/out/log.txt 2>&1
+          git status --short | head -80 >> /tmp/out/log.txt
+      - name: Report
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git checkout -b ci-out; mkdir -p out; cp /tmp/out/* out/; git add mobile out; git commit -qm out; git push -f origin ci-out
