@@ -1,0 +1,14 @@
+{
+  "name": "waitless-ui-tests",
+  "private": true,
+  "scripts": {
+    "serve": "http-server ../docs -p 8090 -s -c-1",
+    "cy": "cypress run",
+    "test": "start-server-and-test serve http://127.0.0.1:8090 cy"
+  },
+  "devDependencies": {
+    "cypress": "^15.0.0",
+    "http-server": "^14.1.1",
+    "start-server-and-test": "^2.0.0"
+  }
+}

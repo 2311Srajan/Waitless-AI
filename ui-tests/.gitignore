@@ -1,0 +1,6 @@
+node_modules/
+cypress/screenshots/
+cypress/videos/
+selenium/screenshots/
+__pycache__/
+.pytest_cache/
