@@ -83,6 +83,17 @@ Sample run (4 virtual users, 10 s, 2-thread headless Chrome): **7,493 requests, 
 
 The backend API also has a k6 test (`load-test.js`): 10 virtual users, 221 requests to `GET /api/v1/locations`, **0 failed, p50 4.09 ms, p95 8.58 ms, p99 19.59 ms** (raw k6 output in `load-test-raw.json`).
 
+## UI tests
+`ui-tests/` checks the web app in a real browser, and GitHub Actions runs both suites when the app or the tests change.
+
+- **Selenium (Python, pytest, page objects), 19 tests:** search, category filter, sorting, arrival forecast, taking and leaving a token, staff updates and the accuracy report. A failed test saves a screenshot.
+- **Cypress, 6 tests at phone size:** search with filters, focus while typing, script injection in the search box, a token followed until its turn comes, and the offline answer when the AI service returns 503.
+
+```bash
+cd ui-tests/selenium && pip install -r requirements.txt && pytest -v
+cd ui-tests && npm ci && npm test
+```
+
 ## Flutter app
 `mobile/` is an Android client in Flutter: search and filter places, open one for its wait range, and refresh. It has separate loading, empty, error and retry states, and keeps the old list when a refresh fails. See [mobile/README.md](mobile/README.md) and the [demo video](mobile/demo/demo.mp4).
 
@@ -92,6 +103,7 @@ mobile/       Flutter client (flutter_bloc, http) with tests
 docs/         Static live demo (GitHub Pages): index.html, js/engine.js, js/app.js, js/data.js,
               js/assistant.js (Ask AI), js/loadworker.js (load test virtual user), js/config.js, sw.js
 proxy/        Cloudflare Worker that keeps the Gemini key secret (shared with BolRegister)
+ui-tests/     Selenium and Cypress browser tests
 tests/        Engine unit tests (node tests/engine.test.js)
 frontend/     React + Vite dashboard for the full stack
 backend/      Java 21 + Spring Boot REST + WebSocket API
