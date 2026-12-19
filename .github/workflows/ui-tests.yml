@@ -1,0 +1,55 @@
+name: UI Tests (Selenium + Cypress)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ui-tests]
+    paths: ['docs/**', 'ui-tests/**', '.github/workflows/ui-tests.yml']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  selenium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r ui-tests/selenium/requirements.txt
+      - name: Run Selenium tests in Chrome
+        working-directory: ui-tests/selenium
+        run: |
+          set -o pipefail
+          pytest -v --junitxml=report.xml | tee out.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selenium-report
+          path: |
+            ui-tests/selenium/report.xml
+            ui-tests/selenium/screenshots/
+
+  cypress:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Run Cypress tests at phone size
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee out.txt || { grep -E 'Error|failing|✗|[0-9]+\)' out.txt | head -20 | sed 's/^/::error::/'; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: cypress-screenshots
+          path: ui-tests/cypress/screenshots/
