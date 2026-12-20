@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../cubit/places_cubit.dart';
+import '../data/turn_alerts.dart';
 import 'status_views.dart';
 import 'theme.dart';
+import 'turn_alert_card.dart';
 
 /// Reads the place from the cubit by id, so a refresh updates this page too.
 class PlacePage extends StatelessWidget {
@@ -13,11 +15,23 @@ class PlacePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<PlacesCubit>();
+    final alerts = context.read<TurnAlerts?>();
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(),
       body: BlocBuilder<PlacesCubit, PlacesState>(
         builder: (context, state) {
+          // A tapped alert can open this page before the list has loaded.
+          if (state is PlacesLoading) return const LoadingList();
+          if (state is PlacesFailed) {
+            return MessageView(
+              icon: Icons.cloud_off_outlined,
+              title: state.failure.title,
+              help: state.failure.help,
+              action: 'Try again',
+              onAction: cubit.load,
+            );
+          }
           final loaded = state is PlacesLoaded ? state : null;
           final place =
               loaded?.places.where((p) => p.id == placeId).firstOrNull;
@@ -52,7 +66,11 @@ class PlacePage extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
                     Text('Likely wait if you join now', style: text.bodyLarge),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 24),
+                    if (alerts != null) ...[
+                      TurnAlertCard(place: place, alerts: alerts),
+                      const SizedBox(height: 24),
+                    ],
                     _Fact('Queue', place.crowd.label),
                     _Fact('People ahead', '${place.peopleAhead}'),
                     _Fact('Counters open', '${place.counters}'),
