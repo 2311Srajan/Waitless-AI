@@ -45,8 +45,8 @@ class _WaitlessAppState extends State<WaitlessApp> {
   void _openPlace(String placeId) {
     _navigator.currentState
       ?..popUntil((route) => route.isFirst)
-      ..push(MaterialPageRoute<void>(
-          builder: (_) => PlacePage(placeId: placeId)));
+      ..push(
+          MaterialPageRoute<void>(builder: (_) => PlacePage(placeId: placeId)));
   }
 
   @override

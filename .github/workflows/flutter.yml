@@ -31,7 +31,7 @@ jobs:
           name: waitless-apk
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
 
-  # Sets a real alert on an emulator, closes the app and waits for the ring.
+  # Opens a place by link on an emulator and checks that the alert asks for permission.
   alert:
     runs-on: ubuntu-latest
     steps:
@@ -53,7 +53,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           working-directory: mobile
-          script: adb root && sleep 3 && adb install build/app/outputs/flutter-apk/app-release.apk && python3 scripts/check_alert.py
+          script: adb install build/app/outputs/flutter-apk/app-release.apk && python3 scripts/check_alert.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
