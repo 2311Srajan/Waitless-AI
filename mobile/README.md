@@ -20,12 +20,18 @@ See how long the queue is before you go.
 | No places at all | **Check again** |
 | Refresh failed | The old list stays, with a bar that says so and **Retry** |
 
+## My turn alert (Android)
+
+**Ring me near my turn** sets an alarm for the early end of the estimated wait. The phone rings with the alarm sound even if the app is closed, goes quiet after a minute and keeps the message. Tapping it opens the place through `waitless://place/<id>`. One alert can wait at a time, and it is set again after a restart.
+
+The time is the estimate from when you set it. It does not follow the queue, and nobody at the place sends it.
+
 ## Run it
 
 ```bash
 flutter pub get
 flutter run
-flutter test        # 15 tests
+flutter test        # 21 tests
 ```
 
 By default the app reads `docs/api/v1/locations.json` from GitHub Pages. To use the Spring Boot backend from an Android emulator (debug build):
@@ -42,6 +48,7 @@ flutter run --dart-define=API_URL=http://10.0.2.2:8080/api/v1/locations
 | Place, wait range, search filter | `lib/data/place.dart` |
 | State: loading, loaded, failed | `lib/cubit/places_cubit.dart` |
 | Screens | `lib/ui/` |
+| My turn alert: Dart side, Android side | `lib/data/turn_alerts.dart`, `TurnAlert.kt` |
 
 - **One request at a time:** a double tap on Retry joins the request already running.
 - **Bad data is an error:** a missing or impossible value shows the error screen, never a wrong wait.
