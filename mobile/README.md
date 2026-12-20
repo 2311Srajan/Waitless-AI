@@ -62,4 +62,4 @@ flutter run --dart-define=API_URL=http://10.0.2.2:8080/api/v1/locations
 - Release builds use the debug key until you add `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). That file and the key are never committed.
 - The iPhone project builds, but it has not been tried on an iPhone.
 
-Built with Claude Code.
+Built with AI coding tools.

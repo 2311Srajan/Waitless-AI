@@ -164,10 +164,10 @@ These tests prove the agent's guardrails and plumbing. They do not measure how w
 - Integration with hospital OPD token systems (e.g. ORS / e-Hospital)
 
 ## My role
-I used Claude Code to build faster. I decided what to build and tested it.
+I used AI coding tools to build faster. I decided what to build and tested it.
 
 - **Mine:** the idea of showing the wait before you travel, and the choice of features. The first version (October 2026) had a React dashboard, a Spring Boot API, a Python prediction service and a k6 load test.
-- **Built with Claude Code:** the live web demo, the voice assistant, the in-browser load test, the agent tests and the Flutter app in `mobile/`.
+- **Built with AI coding tools:** the live web demo, the voice assistant, the in-browser load test, the agent tests and the Flutter app in `mobile/`.
 
 ## Privacy
 No login or patient identity is required for queue lookup. Demo queue/token state is stored in the browser's local storage. The AI assistant receives the question and a minimal location-level queue snapshot (estimates, forecast windows and data-source labels); it does not receive patient names, diagnoses or phone numbers.
